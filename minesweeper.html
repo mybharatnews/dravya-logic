@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BrainRush — Word Search Pro Max</title>
+<style>
+:root{
+  --bg:#071321;--panel:#102338;--line:#29465d;--text:#eaf5ff;--muted:#91aabd;
+  --accent:#19d3e6;--gold:#ffc94a;--green:#35d49a;--red:#ff667a;--purple:#a78bfa;
+  --cell:#0c1e30;--cellHover:#1b4464;--cellSel:#19d3e655;--cellFound:#35d49a33;
+}
+body.light{
+  --bg:#e8f1f7;--panel:#ffffff;--line:#c3d3df;--text:#12283a;--muted:#587184;
+  --cell:#eef5fa;--cellHover:#d8e8f3;--cellSel:#19d3e666;--cellFound:#35d49a44;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(circle at 15% 0%,#153d50 0,var(--bg) 50%,#03080e 100%);
+  color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;padding:12px 10px 24px;touch-action:manipulation;overflow-x:hidden;
+  transition:background .3s;
+}
+body.light{background:radial-gradient(circle at 15% 0%,#d2edf5 0,var(--bg) 55%,#cbd9e4 100%)}
+
+h1{font-size:22px;font-weight:900;letter-spacing:1.5px;color:var(--gold);
+  text-shadow:0 0 18px rgba(255,201,74,.6);text-align:center}
+.sub{font-size:11px;color:var(--muted);margin-bottom:10px;text-align:center}
+
+.diffs{width:100%;max-width:560px;display:flex;gap:5px;margin-bottom:8px;overflow-x:auto;padding-bottom:4px}
+.diffs button{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:9px;padding:7px 11px;font-size:11px;font-weight:800;cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.diffs button.active{
+  background:linear-gradient(135deg,var(--accent),#0d8ea3);
+  color:#00141b;border-color:transparent;
+}
+
+.cats{width:100%;max-width:560px;display:flex;gap:5px;margin-bottom:8px;overflow-x:auto;padding-bottom:4px}
+.cats button{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  border-radius:20px;padding:6px 14px;font-size:11px;font-weight:800;cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.cats button.active{
+  background:linear-gradient(135deg,var(--gold),#e67e22);
+  color:#1a1200;border-color:transparent;
+}
+
+.bar{width:100%;max-width:560px;display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;justify-content:center}
+.pill{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:9px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;transition:.15s;
+}
+.pill:hover{background:rgba(255,255,255,.08)}
+.pill.gold{color:var(--gold)}
+
+.top{
+  width:100%;max-width:560px;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:6px;margin-bottom:10px;
+}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 4px;text-align:center}
+.box small{display:block;font-size:9px;color:var(--muted);font-weight:700}
+.box b{font-size:15px;font-variant-numeric:tabular-nums}
+.box.time b{color:var(--accent)}
+.box.score b{color:var(--green)}
+.box.found b{color:var(--gold)}
+
+.game-area{
+  width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;
+}
+
+.board-wrap{
+  position:relative;width:100%;aspect-ratio:1;
+  background:var(--panel);border-radius:16px;padding:10px;
+  box-shadow:0 12px 40px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.board{
+  display:grid;gap:2px;width:100%;height:100%;
+}
+.cell{
+  background:var(--cell);border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:var(--text);
+  cursor:pointer;transition:background .1s, transform .06s, box-shadow .1s;
+  position:relative;
+  border:1px solid rgba(255,255,255,.04);
+  font-family:'Segoe UI',sans-serif;
+}
+.cell:hover{background:var(--cellHover)}
+.cell:active{transform:scale(.94)}
+.cell.selecting{background:var(--cellSel);box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.found{background:var(--cellFound);color:var(--green);
+  box-shadow:inset 0 0 0 2px var(--green)}
+.cell.found-done{background:rgba(255,201,74,.2);color:var(--gold);
+  box-shadow:inset 0 0 0 2px var(--gold)}
+.cell.hintFlash{animation:hintFlash .8s ease}
+@keyframes hintFlash{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.15);box-shadow:0 0 18px 4px rgba(255,201,74,.9)}
+}
+
+/* Words list */
+.words{
+  width:100%;max-width:560px;margin-top:12px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));
+  gap:5px;
+}
+.word{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:6px 8px;font-size:11px;font-weight:800;
+  text-align:center;color:var(--text);transition:.15s;
+  font-family:inherit;
+}
+.word.found{
+  background:rgba(53,212,154,.15);border-color:var(--green);
+  color:var(--green);text-decoration:line-through;opacity:.7;
+}
+.word.hint-active{background:rgba(255,201,74,.2);border-color:var(--gold);color:var(--gold)}
+
+.controls{width:100%;max-width:560px;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:6px;margin-top:10px}
+.btn{
+  padding:10px 4px;border:none;border-radius:9px;font-weight:800;font-size:11px;
+  cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--text);
+  transition:.15s;
+}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn.primary{background:linear-gradient(135deg,var(--green),#22a877);color:#001b10;border-color:transparent}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#e69c2e);color:#1a1200;border-color:transparent}
+.btn.accent{background:linear-gradient(135deg,var(--accent),#0d8ea3);color:#00141b;border-color:transparent}
+
+.msg{margin-top:10px;font-size:12px;font-weight:700;color:var(--accent);
+  text-align:center;min-height:18px;max-width:560px}
+
+.overlay{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;background:rgba(5,15,25,.94);border-radius:16px;
+  z-index:30;text-align:center;padding:20px;
+}
+.overlay.show{display:flex}
+.overlay h2{font-size:24px;color:var(--gold)}
+.overlay p{font-size:13px;color:#cfe3ef}
+.overlay .stars{font-size:28px;letter-spacing:4px}
+
+.toast{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-120px);
+  background:linear-gradient(135deg,#ffc94a,#e67e22);color:#1a1200;
+  padding:10px 18px;border-radius:24px;font-weight:900;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:100;transition:transform .35s;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;
+  align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.show{display:flex}
+.modalbox{width:min(100%,440px);max-height:80vh;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;padding:18px}
+.modalbox h3{color:var(--gold);margin-bottom:10px;font-size:17px}
+.ach{display:flex;align-items:center;gap:10px;padding:8px;
+  border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:12px}
+.ach.locked{opacity:.4}
+.ach .icon{font-size:22px}
+.guide-content{font-size:13px;line-height:1.7;color:#d6e7f3;text-align:left}
+.guide-content b{color:var(--gold)}
+.guide-content ul{margin-left:18px;margin-top:6px}
+
+@media(max-width:480px){
+  h1{font-size:17px}
+  .box b{font-size:12px}
+  .btn{font-size:10px;padding:9px 2px}
+  .word{font-size:10px;padding:5px 4px}
+}
+</style>
+</head>
+<body>
+
+<h1>🔤 WORD SEARCH PRO MAX</h1>
+<div class="sub">શબ્દો શોધો • 8 દિશા • ગુજરાતી + English</div>
+
+<div class="diffs" id="diffBar">
+  <button class="active" data-diff="easy">Easy 8×8</button>
+  <button data-diff="medium">Medium 10×10</button>
+  <button data-diff="hard">Hard 12×12</button>
+  <button data-diff="expert">Expert 15×15</button>
+</div>
+
+<div class="cats" id="catBar">
+  <button class="active" data-cat="animals">પ્રાણી</button>
+  <button data-cat="fruits">ફળ</button>
+  <button data-cat="colors">રંગ</button>
+  <button data-cat="vegetables">શાકભાજી</button>
+  <button data-cat="flowers">ફૂલ</button>
+  <button data-cat="body">શરીર</button>
+  <button data-cat="birds">પક્ષી</button>
+  <button data-cat="countries">દેશ</button>
+</div>
+
+<div class="bar">
+  <button class="pill gold" id="dailyBtn">📅 Daily</button>
+  <button class="pill" id="hintBtn">💡 Hint</button>
+  <button class="pill" id="guideBtn">📖 ગાઇડ</button>
+  <button class="pill" id="achBtn">🏅 Achievements</button>
+  <button class="pill" id="themeBtn">☀️ Theme</button>
+  <button class="pill" id="soundBtn">🔊 Sound</button>
+</div>
+
+<div class="top">
+  <div class="box time"><small>⏱️ TIME</small><b id="timer">00:00</b></div>
+  <div class="box found"><small>🎯 મળ્યા</small><b id="foundCount">0/0</b></div>
+  <div class="box score"><small>⭐ સ્કોર</small><b id="score">0</b></div>
+  <div class="box"><small>🏆 બેસ્ટ</small><b id="best">0</b></div>
+</div>
+
+<div class="game-area">
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">🎉 SOLVED!</h2>
+      <p id="ovText"></p>
+      <div class="stars" id="ovStars"></div>
+      <button class="btn primary" onclick="newGame()">Play Again</button>
+    </div>
+  </div>
+  <div class="words" id="words"></div>
+</div>
+
+<div class="controls" style="max-width:560px;width:100%">
+  <button class="btn primary" onclick="newGame()">🔄 New</button>
+  <button class="btn gold" onclick="hint()">💡 Hint</button>
+  <button class="btn accent" onclick="shuffleGrid()">🔀 Shuffle</button>
+  <button class="btn" onclick="showSolution()">🔍 Solve</button>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="guideModal">
+  <div class="modalbox">
+    <h3>📖 Word Search ગુજરાતી ગાઇડ</h3>
+    <div class="guide-content">
+      <p><b>ધ્યેય:</b> અક્ષરોના ગ્રિડમાંથી છુપાયેલા બધા શબ્દો શોધો.</p>
+      <p><b>કેવી રીતે શોધવું:</b></p>
+      <ul>
+        <li>શબ્દના <b>પહેલા અક્ષર</b> પર ક્લિક કરો</li>
+        <li>આંગળી ખેંચીને (સ્વાઇપ) <b>છેલ્લા અક્ષર</b> સુધી લઈ જાઓ</li>
+        <li>કે પછી પહેલા અક્ષર પર, પછી છેલ્લા અક્ષર પર ક્લિક કરો</li>
+        <li>શબ્દ કોઈ પણ દિશામાં હોઈ શકે: આડો, ઊભો, વિકર્ણ, ઊલટો</li>
+      </ul>
+      <p><b>ટિપ્સ:</b></p>
+      <ul>
+        <li>પહેલા ટૂંકા શબ્દો શોધો</li>
+        <li>દુર્લભ અક્ષરોથી શરૂ કરો (જેમ કે જ, ઝ, ફ, ષ)</li>
+        <li>💡 Hint દબાવો → એક શબ્દનો પહેલો અક્ષર ચમકશે</li>
+      </ul>
+      <p><b>સ્કોર:</b> દરેક શબ્દ મળે +10 × શબ્દની લંબાઈ. બધા મળે એટલે બોનસ!</p>
+    </div>
+    <button class="btn primary" style="margin-top:10px;width:100%" onclick="document.getElementById('guideModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<div class="modal" id="achModal">
+  <div class="modalbox">
+    <h3>🏅 Achievements</h3>
+    <div id="achList"></div>
+    <button class="btn primary" style="margin-top:10px;width:100%" onclick="document.getElementById('achModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<script>
+// ================= WORD DATA =================
+var WORD_DATA = {
+  animals: ['સિંહ', 'વાઘ', 'હાથી', 'વાંદરો', 'સસલું', 'ઉંદર', 'ગાય', 'ઘોડો', 'કૂતરો', 'બિલાડી', 'રીંછ', 'વરુ'],
+  fruits: ['કેરી', 'કેળું', 'સફરજન', 'દ્રાક્ષ', 'નારંગી', 'લીંબુ', 'તરબૂચ', 'અનાનસ', 'જામફળ', 'ચીકુ', 'પપૈયું', 'દાડમ'],
+  colors: ['લાલ', 'લીલો', 'વાદળી', 'પીળો', 'કાળો', 'સફેદ', 'ગુલાબી', 'કેસરી', 'જાંબલી', 'ભૂરો', 'રાખોડી', 'સોનેરી'],
+  vegetables: ['બટાકા', 'ટમેટા', 'ડુંગળી', 'લસણ', 'મરચું', 'વટાણા', 'ગાજર', 'કારેલા', 'ભીંડા', 'કોબી', 'ફ્લાવર', 'મૂળા'],
+  flowers: ['ગુલાબ', 'કમળ', 'સૂરજમુખી', 'ચમેલી', 'મોગરો', 'જાસૂદ', 'ગલગોટો', 'કેરી', 'ઝેનિયા', 'ડેઝી'],
+  body: ['આંખ', 'કાન', 'નાક', 'મોં', 'હાથ', 'પગ', 'માથું', 'વાળ', 'દાંત', 'જીભ', 'આંગળી', 'ઘૂંટણ'],
+  birds: ['કાગડો', 'પોપટ', 'મોર', 'કબૂતર', 'બગલો', 'ચકલી', 'કોયલ', 'બતક', 'ઉલ્લુ', 'સુતાર', 'કુંજ', 'હંસ'],
+  countries: ['ભારત', 'ચીન', 'જાપાન', 'ફ્રાન્સ', 'ઇટાલી', 'બ્રાઝિલ', 'રશિયા', 'ઇંગ્લેન્ડ', 'જર્મની', 'સ્પેન', 'કેનેડા', 'ઓસ્ટ્રેલિયા']
+};
+
+// ================= CONFIG =================
+var DIFFS = {
+  easy:   { size:8,  words:5 },
+  medium: { size:10, words:6 },
+  hard:   { size:12, words:8 },
+  expert: { size:15, words:10 }
+};
+
+var DIRECTIONS = [
+  [0, 1],   // right
+  [1, 0],   // down
+  [1, 1],   // diag down-right
+  [1, -1],  // diag down-left
+  [0, -1],  // left
+  [-1, 0],  // up
+  [-1, -1], // diag up-left
+  [-1, 1]   // diag up-right
+];
+
+// ================= STATE =================
+var currentDiff = 'easy';
+var currentCat = 'animals';
+var SIZE = 8;
+var grid = [];          // 2D array of chars
+var words = [];         // words to find
+var wordPositions = []; // {word, cells:[{r,c}], found:false}
+var foundWords = [];
+var selection = [];     // currently selected cells
+var selectionStart = null;
+var selectionEnd = null;
+var isSelecting = false;
+var timer = 0, timerInt = null;
+var score = 0;
+var gameOver = false;
+var dailyMode = false;
+var soundOn = true;
+var bestScore = parseInt(localStorage.getItem('br_ws_best') || '0');
+
+var ACH_LIST = [
+  {id:'first', icon:'🎯', name:'First Word', desc:'પહેલો શબ્દ શોધો'},
+  {id:'first5', icon:'🔥', name:'5 Words', desc:'5 શબ્દો શોધો'},
+  {id:'all10', icon:'🏆', name:'All Words', desc:'એક ગેમમાં બધા શબ્દો શોધો'},
+  {id:'fast', icon:'⚡', name:'Speed Finder', desc:'60 સેકન્ડમાં બધા શબ્દો'},
+  {id:'score100', icon:'⭐', name:'Score 100', desc:'100 પોઈન્ટ'},
+  {id:'score500', icon:'💰', name:'Score 500', desc:'500 પોઈન્ટ'},
+  {id:'expert', icon:'💎', name:'Expert', desc:'Expert લેવલ જીતો'},
+  {id:'daily', icon:'📅', name:'Daily Hero', desc:'Daily Challenge જીતો'}
+];
+var ach = JSON.parse(localStorage.getItem('br_ws_ach') || '{}');
+var toastQueue = [];
+var toastShowing = false;
+
+// ================= SOUND =================
+var audioCtx = null;
+function beep(freq, dur, type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.06;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function soundClick(){ beep(500, .04); }
+function soundSelect(){ beep(620, .04); }
+function soundFound(){ beep(660, .08); setTimeout(function(){ beep(880, .12); }, 80); }
+function soundWrong(){ beep(180, .2, 'sawtooth'); }
+function soundWin(){ beep(523, .1); setTimeout(function(){ beep(659, .1); }, 100); setTimeout(function(){ beep(784, .25); }, 200); }
+
+function showToast(msg){
+  toastQueue.push(msg);
+  if(!toastShowing) nextToast();
+}
+function nextToast(){
+  if(toastQueue.length === 0){ toastShowing = false; return; }
+  toastShowing = true;
+  var el = document.getElementById('toast');
+  el.textContent = toastQueue.shift();
+  el.classList.add('show');
+  setTimeout(function(){
+    el.classList.remove('show');
+    setTimeout(nextToast, 300);
+  }, 1600);
+}
+function unlockAchievement(id){
+  if(ach[id]) return;
+  ach[id] = true;
+  localStorage.setItem('br_ws_ach', JSON.stringify(ach));
+  var a = null;
+  for(var i=0;i<ACH_LIST.length;i++) if(ACH_LIST[i].id === id){ a = ACH_LIST[i]; break; }
+  if(a) showToast('🏅 ' + a.name + ' unlocked!');
+  beep(880, .08);
+}
+
+// ================= GRID GENERATION =================
+function shuffleArray(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j = Math.floor(Math.random() * (i+1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function generateGrid(){
+  grid = [];
+  for(var r=0;r<SIZE;r++){
+    var row = [];
+    for(var c=0;c<SIZE;c++) row.push('');
+    grid.push(row);
+  }
+  wordPositions = [];
+  var totalWords = DIFFS[currentDiff].words;
+  var wordList = WORD_DATA[currentCat].slice();
+  shuffleArray(wordList);
+  wordList = wordList.slice(0, totalWords);
+  
+  var placed = 0;
+  for(var i=0;i<wordList.length && placed < totalWords;i++){
+    var w = wordList[i];
+    var wChars = w.split('');
+    var placedFlag = false;
+    // Try 100 times
+    for(var attempt=0; attempt < 100 && !placedFlag; attempt++){
+      var dir = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+      var r = Math.floor(Math.random() * SIZE);
+      var c = Math.floor(Math.random() * SIZE);
+      // Check bounds
+      var endR = r + dir[0] * (wChars.length - 1);
+      var endC = c + dir[1] * (wChars.length - 1);
+      if(endR < 0 || endR >= SIZE || endC < 0 || endC >= SIZE) continue;
+      // Check fit
+      var fit = true;
+      var cells = [];
+      for(var k=0;k<wChars.length;k++){
+        var rr = r + dir[0] * k;
+        var cc = c + dir[1] * k;
+        if(grid[rr][cc] !== '' && grid[rr][cc] !== wChars[k]){
+          fit = false; break;
+        }
+        cells.push({ r: rr, c: cc });
+      }
+      if(!fit) continue;
+      // Place
+      for(var k=0;k<wChars.length;k++){
+        var rr = r + dir[0] * k;
+        var cc = c + dir[1] * k;
+        grid[rr][cc] = wChars[k];
+      }
+      wordPositions.push({ word: w, cells: cells, found: false });
+      placedFlag = true;
+      placed++;
+    }
+  }
+  // Fill empty cells with random chars
+  var allChars = [];
+  wordPositions.forEach(function(wp){ allChars = allChars.concat(wp.word.split('')); });
+  for(var r=0;r<SIZE;r++){
+    for(var c=0;c<SIZE;c++){
+      if(grid[r][c] === ''){
+        grid[r][c] = allChars[Math.floor(Math.random() * allChars.length)];
+      }
+    }
+  }
+  words = wordPositions.map(function(wp){ return wp.word; });
+}
+
+// ================= RENDER =================
+function render(){
+  var b = document.getElementById('board');
+  b.style.gridTemplateColumns = 'repeat(' + SIZE + ', 1fr)';
+  b.style.gridTemplateRows = 'repeat(' + SIZE + ', 1fr)';
+  b.innerHTML = '';
+  var maxSize = Math.min(560, window.innerWidth - 20);
+  var cellSize = Math.floor((maxSize - 20) / SIZE);
+  cellSize = Math.max(20, Math.min(56, cellSize));
+  
+  for(var r=0;r<SIZE;r++){
+    for(var c=0;c<SIZE;c++){
+      var el = document.createElement('div');
+      el.className = 'cell';
+      el.textContent = grid[r][c];
+      el.dataset.r = r;
+      el.dataset.c = c;
+      el.style.fontSize = Math.max(10, cellSize * 0.55) + 'px';
+      
+      // Check if cell is in found words
+      for(var i=0;i<wordPositions.length;i++){
+        if(wordPositions[i].found){
+          for(var k=0;k<wordPositions[i].cells.length;k++){
+            var cell = wordPositions[i].cells[k];
+            if(cell.r === r && cell.c === c){
+              el.classList.add('found');
+            }
+          }
+        }
+      }
+      
+      // Check if cell is in current selection
+      for(var k=0;k<selection.length;k++){
+        if(selection[k].r === r && selection[k].c === c){
+          el.classList.add('selecting');
+        }
+      }
+      
+      (function(r, c, el){
+        el.onmousedown = function(e){ e.preventDefault(); startSelection(r, c); };
+        el.onmouseenter = function(e){ if(isSelecting) updateSelection(r, c); };
+        el.onmouseup = function(e){ e.preventDefault(); endSelection(); };
+        el.ontouchstart = function(e){
+          e.preventDefault();
+          var t = e.touches[0];
+          var rect = el.getBoundingClientRect();
+          var cx = rect.left + rect.width / 2;
+          var cy = rect.top + rect.height / 2;
+          startSelection(r, c);
+        };
+        el.ontouchmove = function(e){
+          e.preventDefault();
+          if(!isSelecting) return;
+          var t = e.touches[0];
+          var el2 = document.elementFromPoint(t.clientX, t.clientY);
+          if(el2 && el2.classList.contains('cell')){
+            updateSelection(parseInt(el2.dataset.r), parseInt(el2.dataset.c));
+          }
+        };
+        el.ontouchend = function(e){ e.preventDefault(); endSelection(); };
+      })(r, c, el);
+      
+      b.appendChild(el);
+    }
+  }
+  
+  // Render words list
+  renderWords();
+  
+  document.getElementById('foundCount').textContent = foundWords.length + '/' + words.length;
+  document.getElementById('score').textContent = score;
+  document.getElementById('best').textContent = bestScore;
+}
+
+function renderWords(){
+  var w = document.getElementById('words');
+  w.innerHTML = '';
+  wordPositions.forEach(function(wp, idx){
+    var el = document.createElement('div');
+    el.className = 'word' + (wp.found ? ' found' : '');
+    el.textContent = wp.word;
+    el.dataset.idx = idx;
+    w.appendChild(el);
+  });
+}
+
+// ================= SELECTION =================
+function startSelection(r, c){
+  if(gameOver) return;
+  isSelecting = true;
+  selection = [{ r: r, c: c }];
+  selectionStart = { r: r, c: c };
+  selectionEnd = { r: r, c: c };
+  soundSelect();
+  render();
+}
+
+function updateSelection(r, c){
+  if(!isSelecting || !selectionStart) return;
+  var startR = selectionStart.r, startC = selectionStart.c;
+  var dr = r - startR, dc = c - startC;
+  var len = Math.max(Math.abs(dr), Math.abs(dc)) + 1;
+  var stepR = dr === 0 ? 0 : (dr > 0 ? 1 : -1);
+  var stepC = dc === 0 ? 0 : (dc > 0 ? 1 : -1);
+  // Only allow straight lines (horizontal, vertical, diagonal)
+  if(dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return;
+  selection = [];
+  for(var i=0;i<len;i++){
+    var rr = startR + stepR * i;
+    var cc = startC + stepC * i;
+    if(rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE) break;
+    selection.push({ r: rr, c: cc });
+  }
+  selectionEnd = { r: r, c: c };
+  render();
+}
+
+function endSelection(){
+  if(!isSelecting) return;
+  isSelecting = false;
+  // Build word from selection
+  var selectedWord = '';
+  selection.forEach(function(s){ selectedWord += grid[s.r][s.c]; });
+  
+  // Check if matches a word
+  var matched = false;
+  for(var i=0;i<wordPositions.length;i++){
+    var wp = wordPositions[i];
+    if(wp.found) continue;
+    // Check forward and reverse
+    if(selectedWord === wp.word || selectedWord.split('').reverse().join('') === wp.word){
+      // Verify positions match
+      var match = true;
+      for(var k=0;k<selection.length;k++){
+        var s = selection[k];
+        var expected = wp.cells[k];
+        if(wp.word !== selectedWord){
+          // Reverse - check against reversed cells
+          expected = wp.cells[wp.cells.length - 1 - k];
+        }
+        if(s.r !== expected.r || s.c !== expected.c){
+          match = false; break;
+        }
+      }
+      if(match){
+        wp.found = true;
+        foundWords.push(wp.word);
+        score += 10 * wp.word.length;
+        document.getElementById('score').textContent = score;
+        soundFound();
+        unlockAchievement('first');
+        if(foundWords.length >= 5) unlockAchievement('first5');
+        if(foundWords.length >= 10) unlockAchievement('all10');
+        if(score >= 100) unlockAchievement('score100');
+        if(score >= 500) unlockAchievement('score500');
+        document.getElementById('msg').textContent = '✅ ' + wp.word + ' મળ્યો! +' + (10 * wp.word.length);
+        matched = true;
+        break;
+      }
+    }
+  }
+  
+  if(!matched){
+    if(selectedWord.length > 1){
+      soundWrong();
+      document.getElementById('msg').textContent = '❌ ' + selectedWord + ' કોઈ શબ્દ નથી';
+    }
+  }
+  
+  selection = [];
+  selectionStart = null;
+  selectionEnd = null;
+  render();
+  checkWin();
+}
+
+// ================= CHECK WIN =================
+function checkWin(){
+  var allFound = wordPositions.every(function(wp){ return wp.found; });
+  if(allFound){
+    gameOver = true;
+    clearInterval(timerInt);
+    if(score > bestScore){
+      bestScore = score;
+      localStorage.setItem('br_ws_best', bestScore);
+    }
+    soundWin();
+    if(timer < 60) unlockAchievement('fast');
+    if(currentDiff === 'expert') unlockAchievement('expert');
+    if(dailyMode) unlockAchievement('daily');
+    var stars = 1;
+    if(timer < 60) stars = 3;
+    else if(timer < 120) stars = 2;
+    document.getElementById('ovTitle').textContent = '🎉 બધા શબ્દો મળ્યા!';
+    document.getElementById('ovText').innerHTML =
+      'સમય: <b>' + fmtTime(timer) + '</b><br>સ્કોર: <b>' + score + '</b>';
+    document.getElementById('ovStars').textContent = '⭐'.repeat(stars);
+    document.getElementById('overlay').classList.add('show');
+  }
+}
+
+// ================= NEW GAME =================
+function newGame(isDaily){
+  dailyMode = !!isDaily;
+  var d = DIFFS[currentDiff];
+  SIZE = d.size;
+  words = [];
+  wordPositions = [];
+  foundWords = [];
+  selection = [];
+  gameOver = false;
+  score = 0;
+  timer = 0;
+  generateGrid();
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('msg').textContent = dailyMode ? '📅 Daily Challenge' : '';
+  document.getElementById('timer').textContent = '00:00';
+  updateBestDisplay();
+  render();
+  clearInterval(timerInt);
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt = setInterval(function(){
+    if(gameOver) return;
+    timer++;
+    document.getElementById('timer').textContent = fmtTime(timer);
+  }, 1000);
+}
+
+function fmtTime(s){
+  var m = Math.floor(s/60), ss = s%60;
+  return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;
+}
+
+function updateBestDisplay(){
+  document.getElementById('best').textContent = bestScore;
+}
+
+// ================= HINT / SOLVE =================
+function hint(){
+  if(gameOver) return;
+  for(var i=0;i<wordPositions.length;i++){
+    if(!wordPositions[i].found){
+      var wp = wordPositions[i];
+      var cell = wp.cells[0];
+      var el = document.querySelector('.cell[data-r="' + cell.r + '"][data-c="' + cell.c + '"]');
+      if(el){
+        el.classList.add('hintFlash');
+        setTimeout(function(e){ e.classList.remove('hintFlash'); }, 1200, el);
+      }
+      document.getElementById('msg').textContent = '💡 ' + wp.word + ' શબ્દનું પહેલું અક્ષર ચમક્યું';
+      return;
+    }
+  }
+}
+
+function shuffleGrid(){
+  if(gameOver) return;
+  // Shuffle empty cells only
+  generateGrid();
+  render();
+  document.getElementById('msg').textContent = '🔀 ગ્રિડ ફરી ગોઠવાઈ';
+}
+
+function showSolution(){
+  if(gameOver) return;
+  wordPositions.forEach(function(wp){
+    if(!wp.found){
+      wp.found = true;
+      foundWords.push(wp.word);
+    }
+  });
+  score = 0;
+  document.getElementById('score').textContent = score;
+  soundWin();
+  render();
+  checkWin();
+}
+
+// ================= UI EVENTS =================
+document.querySelectorAll('#diffBar button').forEach(function(btn){
+  btn.onclick = function(){
+    document.querySelectorAll('#diffBar button').forEach(function(x){ x.classList.remove('active'); });
+    btn.classList.add('active');
+    currentDiff = btn.dataset.diff;
+    newGame();
+  };
+});
+
+document.querySelectorAll('#catBar button').forEach(function(btn){
+  btn.onclick = function(){
+    document.querySelectorAll('#catBar button').forEach(function(x){ x.classList.remove('active'); });
+    btn.classList.add('active');
+    currentCat = btn.dataset.cat;
+    newGame();
+  };
+});
+
+document.getElementById('dailyBtn').onclick = function(){
+  var today = new Date().toISOString().slice(0,10);
+  if(localStorage.getItem('br_ws_daily') === today){
+    showToast('📅 Daily already played today!'); return;
+  }
+  localStorage.setItem('br_ws_daily', today);
+  currentDiff = 'medium';
+  document.querySelectorAll('#diffBar button').forEach(function(x){
+    x.classList.toggle('active', x.dataset.diff === 'medium');
+  });
+  newGame(true);
+};
+
+document.getElementById('hintBtn').onclick = hint;
+document.getElementById('guideBtn').onclick = function(){
+  document.getElementById('guideModal').classList.add('show');
+};
+document.getElementById('achBtn').onclick = function(){
+  var list = document.getElementById('achList');
+  list.innerHTML = '';
+  ACH_LIST.forEach(function(a){
+    var d = document.createElement('div');
+    d.className = 'ach' + (ach[a.id] ? '' : ' locked');
+    d.innerHTML = '<span class="icon">' + a.icon + '</span><div><b>' + a.name + '</b><br><span style="color:var(--muted)">' + a.desc + '</span></div>';
+    list.appendChild(d);
+  });
+  document.getElementById('achModal').classList.add('show');
+};
+document.getElementById('themeBtn').onclick = function(){
+  document.body.classList.toggle('light');
+  localStorage.setItem('br_ws_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  this.textContent = document.body.classList.contains('light') ? '🌙 Theme' : '☀️ Theme';
+};
+document.getElementById('soundBtn').onclick = function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? '🔊 Sound' : '🔇 Sound';
+};
+
+// Prevent context menu on grid
+document.getElementById('board').oncontextmenu = function(e){ e.preventDefault(); };
+
+// ================= BOOT =================
+if(localStorage.getItem('br_ws_theme') === 'light'){
+  document.body.classList.add('light');
+  document.getElementById('themeBtn').textContent = '🌙 Theme';
+}
+newGame();
+</script>
+</body>
+</html>

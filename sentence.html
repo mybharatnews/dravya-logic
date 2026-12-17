@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrainRush - Sentence Builder</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #333; }
+        .game-container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 500px; width: 100%; text-align: center; margin-top: 20px; }
+        h1 { color: #2ecc71; margin-bottom: 10px; }
+        
+        .drop-zone { min-height: 60px; background: #f8f9fa; border: 2px dashed #2ecc71; border-radius: 8px; margin: 20px 0; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+        .word-bank { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        
+        .word-btn { background: #e8f0fe; border: 2px solid #1a73e8; color: #1a73e8; padding: 10px 15px; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .word-btn:hover { background: #1a73e8; color: white; }
+        
+        .check-btn { background: #ff9800; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+        .status { margin-top: 15px; font-weight: bold; font-size: 18px; }
+        .back-btn { display: inline-block; margin-top: 20px; text-decoration: none; color: #1a73e8; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <a href="grammar.html" class="back-btn">⬅ Back to Menu</a>
+        <h1>🧩 Sentence Builder</h1>
+        
+        <div class="drop-zone" id="drop-zone">
+            <span style="color: #999;">અહીં શબ્દો ગોઠવો...</span>
+        </div>
+        
+        <div class="word-bank" id="word-bank"></div>
+        
+        <button class="check-btn" onclick="checkSentence()">Check Answer</button>
+        <div class="status" id="status-display"></div>
+        
+        <button id="next-btn" style="display: none; margin-top: 15px; padding: 10px 20px; background: #1a73e8; color: white; border: none; border-radius: 5px; cursor: pointer; width: 100%; font-size: 16px;">Next Sentence ➔</button>
+    </div>
+
+    <script>
+        // ગેમ માટેના વાક્યો (દરેક વાક્યના શબ્દો અલગ પાડેલા છે)
+        const sentences = [
+            { words: ["is", "She", "a", "doctor"], correct: "She is a doctor" },
+            { words: ["play", "They", "football"], correct: "They play football" },
+            { words: ["a", "He", "book", "reads"], correct: "He reads a book" },
+            { words: ["going", "I", "am", "school", "to"], correct: "I am going to school" },
+            { words: ["is", "The", "sky", "blue"], correct: "The sky is blue" },
+            { words: ["like", "I", "apples", "eating"], correct: "I like eating apples" }
+        ];
+
+        let currentIndex = 0;
+        let currentWords = [];
+        let selectedWords = [];
+
+        const dropZone = document.getElementById('drop-zone');
+        const wordBank = document.getElementById('word-bank');
+        const statusDisplay = document.getElementById('status-display');
+        const nextBtn = document.getElementById('next-btn');
+
+        function loadSentence() {
+            if (currentIndex >= sentences.length) {
+                document.querySelector('.game-container').innerHTML = `
+                    <h1>🎉 All Done!</h1>
+                    <p style="font-size: 18px;">તમે બધા વાક્યો પૂરા કરી લીધા છે!</p>
+                    <a href="grammar.html" class="back-btn" style="background: #1a73e8; color: white; padding: 10px 20px; border-radius: 5px;">Back to Menu</a>
+                `;
+                return;
+            }
+
+            currentWords = [...sentences[currentIndex].words]; // કોપી બનાવો
+            selectedWords = [];
+            statusDisplay.innerText = "";
+            nextBtn.style.display = "none";
+            
+            // શબ્દોને શફલ (Random) કરો
+            let shuffled = currentWords.sort(() => 0.5 - Math.random());
+
+            wordBank.innerHTML = "";
+            dropZone.innerHTML = `<span style="color: #999;">અહીં શબ્દો ગોઠવો...</span>`;
+
+            shuffled.forEach(word => {
+                const btn = document.createElement('button');
+                btn.className = "word-btn";
+                btn.innerText = word;
+                btn.onclick = () => moveToDropZone(word, btn);
+                wordBank.appendChild(btn);
+            });
+        }
+
+        function moveToDropZone(word, btnElement) {
+            // ડ્રોપ ઝોનમાંથી પ્લેસહોલ્ડર કાઢો
+            if(dropZone.querySelector('span')) dropZone.innerHTML = "";
+
+            // બટનને ડ્રોપ ઝોનમાં ખસેડો
+            btnElement.onclick = () => moveToBank(word, btnElement); // પાછું ખસેડવા માટે
+            btnElement.style.background = "#d4edda";
+            btnElement.style.borderColor = "#28a745";
+            btnElement.style.color = "#155724";
+            
+            dropZone.appendChild(btnElement);
+            selectedWords.push(word);
+        }
+
+        function moveToBank(word, btnElement) {
+            btnElement.onclick = () => moveToDropZone(word, btnElement);
+            btnElement.style.background = "#e8f0fe";
+            btnElement.style.borderColor = "#1a73e8";
+            btnElement.style.color = "#1a73e8";
+
+            wordBank.appendChild(btnElement);
+            selectedWords = selectedWords.filter(w => w !== word);
+            if(selectedWords.length === 0) {
+                dropZone.innerHTML = `<span style="color: #999;">અહીં શબ્દો ગોઠવો...</span>`;
+            }
+        }
+
+        function checkSentence() {
+            if (selectedWords.length !== currentWords.length) {
+                statusDisplay.innerText = "⚠️ કૃપા કરીને બધા શબ્દો ગોઠવો.";
+                statusDisplay.style.color = "#ff9800";
+                return;
+            }
+
+            const userSentence = selectedWords.join(" ");
+            const correctSentence = sentences[currentIndex].correct;
+
+            if (userSentence === correctSentence) {
+                statusDisplay.innerText = "✅ સાચો જવાબ!";
+                statusDisplay.style.color = "#28a745";
+                nextBtn.style.display = "block";
+            } else {
+                statusDisplay.innerText = "❌ ખોટો જવાબ! ફરી પ્રયત્ન કરો.";
+                statusDisplay.style.color = "#dc3545";
+            }
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentIndex++;
+            loadSentence();
+        });
+
+        // પહેલું વાક્ય લોડ કરો
+        loadSentence();
+    </script>
+</body>
+</html>

@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BrainRush — Reflex 3D Pro Max</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+:root{
+  --bg:#071321;--panel:#102338;--line:#29465d;--text:#eaf5ff;--muted:#91aabd;
+  --accent:#19d3e6;--gold:#ffc94a;--green:#35d49a;--red:#ff667a;--purple:#a78bfa;
+}
+body.light{
+  --bg:#e8f1f7;--panel:#ffffff;--line:#c3d3df;--text:#12283a;--muted:#587184;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(circle at 15% 0%,#153d50 0,var(--bg) 50%,#03080e 100%);
+  color:var(--text);min-height:100vh;overflow:hidden;
+  transition:background .3s;
+}
+body.light{background:radial-gradient(circle at 15% 0%,#d2edf5 0,var(--bg) 55%,#cbd9e4 100%)}
+
+#game-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1}
+
+/* HUD */
+.hud-top{
+  position:fixed;top:0;left:0;width:100%;display:flex;justify-content:space-between;
+  align-items:flex-start;padding:10px 14px;z-index:100;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);
+}
+.hud-stats{display:flex;gap:6px;flex-wrap:wrap}
+.stat-box{
+  background:rgba(0,0,0,.65);padding:6px 10px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.15);color:var(--gold);
+  font-size:12px;font-weight:800;min-width:70px;text-align:center;
+  backdrop-filter:blur(8px);
+}
+.stat-box.score{color:var(--green);border-color:rgba(53,212,154,.4)}
+.stat-box.combo{color:var(--accent);border-color:rgba(25,211,230,.4)}
+.stat-box.time{color:var(--red);border-color:rgba(255,102,122,.4)}
+.stat-box.acc{color:var(--purple);border-color:rgba(167,139,250,.4)}
+.stat-box small{display:block;font-size:8px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.stat-box b{font-size:15px;font-variant-numeric:tabular-nums}
+
+.hud-bottom{
+  position:fixed;bottom:0;left:0;width:100%;display:flex;justify-content:center;
+  padding:14px;z-index:100;pointer-events:none;
+}
+.mode-indicator{
+  background:rgba(0,0,0,.7);padding:8px 16px;border-radius:20px;
+  border:1px solid var(--gold);color:var(--gold);font-size:12px;font-weight:800;
+  backdrop-filter:blur(8px);
+}
+
+/* Notification */
+.notify{
+  position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:linear-gradient(135deg,#ffc94a,#e67e22);color:#1a1200;
+  padding:10px 20px;border-radius:24px;font-weight:900;font-size:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:200;
+  transition:transform .35s cubic-bezier(.2,.9,.4,1.2);pointer-events:none;
+}
+.notify.show{transform:translateX(-50%) translateY(0)}
+.notify.hit{background:linear-gradient(135deg,#35d49a,#22a877);color:#001b10}
+.notify.miss{background:linear-gradient(135deg,#ff667a,#b3344a);color:#fff}
+.notify.combo{background:linear-gradient(135deg,#19d3e6,#0d8ea3);color:#00141b}
+
+/* Overlay */
+#overlay{
+  position:fixed;inset:0;background:radial-gradient(circle,#14281d 0%,#050d07 100%);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  z-index:2000;padding:20px;text-align:center;overflow-y:auto;
+}
+#overlay.hidden{display:none}
+#overlay h1{color:var(--gold);font-size:26px;margin-bottom:8px;
+  text-shadow:0 0 20px rgba(255,201,74,.6);letter-spacing:1.5px}
+#overlay .sub{color:#aaa;font-size:13px;max-width:440px;line-height:1.6;margin-bottom:16px}
+
+.mode-selector{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.mode-btn{
+  background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);
+  color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;font-size:12px;
+  cursor:pointer;transition:.2s;
+}
+.mode-btn:hover{background:rgba(255,255,255,.15)}
+.mode-btn.active{
+  background:linear-gradient(135deg,var(--gold),#e67e22);
+  color:#1a1200;border-color:transparent;
+  box-shadow:0 0 14px rgba(255,201,74,.6);
+}
+
+.diff-selector{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;justify-content:center}
+.diff-btn{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);
+  color:#cfe3ef;padding:7px 14px;border-radius:8px;font-size:11px;font-weight:800;
+  cursor:pointer;transition:.2s;
+}
+.diff-btn.active{
+  background:linear-gradient(135deg,var(--green),#22a877);
+  color:#001b10;border-color:transparent;
+}
+
+.start-btn{
+  background:linear-gradient(135deg,var(--green),#22a877);color:#001b10;
+  border:none;font-weight:900;font-size:16px;padding:14px 40px;border-radius:12px;
+  cursor:pointer;box-shadow:0 0 20px rgba(53,212,154,.6);transition:.2s;
+  margin:6px;
+}
+.start-btn:hover{transform:scale(1.05)}
+.start-btn:active{transform:scale(.96)}
+
+.sub-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.sub-btn{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);
+  color:#fff;padding:9px 16px;border-radius:9px;font-size:11px;font-weight:800;
+  cursor:pointer;transition:.2s;
+}
+.sub-btn:hover{background:rgba(255,255,255,.15)}
+
+/* Achievements modal */
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;
+  align-items:center;justify-content:center;padding:18px;z-index:100;
+}
+.modal.show{display:flex}
+.modalbox{
+  width:min(100%,420px);max-height:80vh;overflow-y:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+}
+.modalbox h3{color:var(--gold);margin-bottom:10px;font-size:17px}
+.ach{display:flex;align-items:center;gap:10px;padding:8px;
+  border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:12px}
+.ach.locked{opacity:.4}
+.ach .icon{font-size:22px}
+
+/* Toast notification */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);
+  background:linear-gradient(135deg,#ffc94a,#e67e22);color:#1a1200;
+  padding:10px 18px;border-radius:24px;font-weight:900;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:500;
+  transition:transform .35s;pointer-events:none;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* Pause indicator */
+.paused-banner{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(0,0,0,.85);padding:20px 40px;border-radius:16px;
+  border:2px solid var(--gold);color:var(--gold);font-size:22px;font-weight:900;
+  z-index:150;display:none;text-align:center;backdrop-filter:blur(10px);
+}
+.paused-banner.show{display:block}
+
+@media(max-width:480px){
+  #overlay h1{font-size:20px}
+  .stat-box{font-size:10px;padding:5px 7px;min-width:60px}
+  .stat-box b{font-size:13px}
+  .start-btn{font-size:14px;padding:12px 30px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<div class="hud-top">
+  <div class="hud-stats">
+    <div class="stat-box score"><small>⭐ SCORE</small><b id="score">0</b></div>
+    <div class="stat-box combo"><small>🔥 COMBO</small><b id="combo">0</b></div>
+    <div class="stat-box acc"><small>🎯 ACCURACY</small><b id="accuracy">100%</b></div>
+  </div>
+  <div class="hud-stats">
+    <div class="stat-box time"><small>⏱ TIME</small><b id="time">30</b></div>
+    <div class="stat-box"><small>💥 HITS</small><b id="hits">0</b></div>
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <div class="mode-indicator" id="modeIndicator">🎯 Precision • Easy</div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<div class="paused-banner" id="pausedBanner">⏸ PAUSED<br><span style="font-size:13px;color:#fff;font-weight:400">Space દબાવો ચાલુ કરવા</span></div>
+
+<!-- START / GAME OVER OVERLAY -->
+<div id="overlay">
+  <h1>⚡ REFLEX 3D PRO MAX</h1>
+  <div class="sub">
+    ટાર્ગેટ પર ઝડપથી ક્લિક કરો • કોમ્બો બનાવો • ટોપ સ્કોર તોડો!
+  </div>
+
+  <div style="margin-bottom:12px;color:#f1c40f;font-weight:800;font-size:12px">🎮 ગેમ મોડ પસંદ કરો</div>
+  <div class="mode-selector" id="modeSelector">
+    <button class="mode-btn active" data-mode="precision">🎯 Precision</button>
+    <button class="mode-btn" data-mode="colortrap">💣 Color Trap</button>
+    <button class="mode-btn" data-mode="shrinking">🌀 Shrinking</button>
+    <button class="mode-btn" data-mode="sequence">🎵 Sequence</button>
+  </div>
+
+  <div style="margin-bottom:10px;color:#f1c40f;font-weight:800;font-size:12px">⚙️ ડિફિકલ્ટી</div>
+  <div class="diff-selector" id="diffSelector">
+    <button class="diff-btn active" data-diff="easy">Easy</button>
+    <button class="diff-btn" data-diff="medium">Medium</button>
+    <button class="diff-btn" data-diff="hard">Hard</button>
+  </div>
+
+  <button class="start-btn" id="startBtn">▶ START GAME</button>
+
+  <div class="sub-btns">
+    <button class="sub-btn" id="achBtn">🏅 Achievements</button>
+    <button class="sub-btn" id="guideBtn">📖 ગુજરાતી ગાઇડ</button>
+    <button class="sub-btn" id="themeBtn">☀️ Theme</button>
+  </div>
+
+  <div style="margin-top:14px;font-size:11px;color:#91aabd;line-height:1.6;max-width:400px">
+    <b style="color:#ffc94a">🏆 Best Score:</b> <span id="bestScore">0</span><br>
+    <b style="color:#ffc94a">💡 ટિપ:</b> માઉસ કર્સરને ટાર્ગેટ પર ઝડપથી લઈ જાઓ અને ક્લિક કરો!
+  </div>
+</div>
+
+<!-- Achievements Modal -->
+<div class="modal" id="achModal">
+  <div class="modalbox">
+    <h3>🏅 Achievements</h3>
+    <div id="achList"></div>
+    <button class="sub-btn" style="margin-top:10px;width:100%" onclick="document.getElementById('achModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<!-- Guide Modal -->
+<div class="modal" id="guideModal">
+  <div class="modalbox">
+    <h3>📖 ગુજરાતી ગાઇડ</h3>
+    <div style="font-size:13px;line-height:1.8;color:#d6e7f3;text-align:left">
+      <p><b style="color:var(--gold)">🎯 Precision:</b> સાદા લાલ ટાર્ગેટ પર ક્લિક કરો. જેટલી ઝડપથી, તેટલો સારો સ્કોર.</p>
+      <p><b style="color:var(--gold)">💣 Color Trap:</b> ફક્ત લીલા ટાર્ગેટ પર ક્લિક કરો. લાલ ટાર્ગેટ પર ક્લિક કરશો તો -10 પોઈન્ટ!</p>
+      <p><b style="color:var(--gold)">🌀 Shrinking:</b> ટાર્ગેટ ધીમે ધીમે નાના થાય છે. પૂરો થઈ જાય તે પહેલાં ક્લિક કરો!</p>
+      <p><b style="color:var(--gold)">🎵 Sequence:</b> ટાર્ગેટ 1→2→3 ક્રમમાં દેખાય છે. યાદ રાખીને સાચા ક્રમમાં ક્લિક કરો.</p>
+      <hr style="margin:10px 0;border-color:var(--line)">
+      <p><b style="color:var(--gold)">🔥 Combo:</b> સળંગ સાચા ક્લિક પર સ્કોર ગુણાકાર!</p>
+      <p><b style="color:var(--gold)">📊 Accuracy:</b> સાચા ક્લિકની ટકાવારી.</p>
+      <p><b style="color:var(--gold)">⏸ Pause:</b> Space દબાવો.</p>
+      <p><b style="color:var(--gold)">⌨️ Shortcuts:</b> Space = Pause, R = Restart, Esc = Menu</p>
+    </div>
+    <button class="sub-btn" style="margin-top:10px;width:100%" onclick="document.getElementById('guideModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================= CONFIG =================
+var MODES = {
+  precision: { name: '🎯 Precision', desc: 'Click red targets' },
+  colortrap: { name: '💣 Color Trap', desc: 'Only green targets' },
+  shrinking: { name: '🌀 Shrinking', desc: 'Targets shrink' },
+  sequence: { name: '🎵 Sequence', desc: 'Click in order' }
+};
+var DIFFS = {
+  easy: { spawnRate: 1.2, lifetime: 3.0, speed: 0.3, timeBonus: 30, name: 'Easy' },
+  medium: { spawnRate: 0.9, lifetime: 2.2, speed: 0.6, timeBonus: 30, name: 'Medium' },
+  hard: { spawnRate: 0.6, lifetime: 1.5, speed: 1.0, timeBonus: 30, name: 'Hard' }
+};
+
+// ================= STATE =================
+var scene, camera, renderer, raycaster, mouse;
+var targets = [];
+var particles = [];
+var clock;
+var currentMode = 'precision';
+var currentDiff = 'easy';
+var gameState = 'menu'; // 'menu', 'playing', 'paused', 'over'
+var score = 0, combo = 0, maxCombo = 0, hits = 0, misses = 0, totalClicks = 0;
+var timeLeft = 30, totalTime = 30;
+var spawnTimer = 0;
+var sequenceNext = 1;
+var sequenceTargets = [];
+var bestScore = parseInt(localStorage.getItem('br_reflex_best') || '0');
+var soundOn = true;
+var gameEndTime = 0;
+
+var ACH_LIST = [
+  {id:'first10', icon:'🎯', name:'First Blood', desc:'10 hits'},
+  {id:'combo10', icon:'🔥', name:'Combo 10', desc:'Reach 10x combo'},
+  {id:'combo25', icon:'💥', name:'Combo 25', desc:'Reach 25x combo'},
+  {id:'score100', icon:'⭐', name:'Score 100', desc:'Reach 100 points'},
+  {id:'score500', icon:'💰', name:'Score 500', desc:'Reach 500 points'},
+  {id:'sharp', icon:'🏹', name:'Sharpshooter', desc:'100% accuracy in 20+ clicks'},
+  {id:'speed', icon:'⚡', name:'Speed Demon', desc:'Reaction < 200ms'},
+  {id:'perfect', icon:'✨', name:'Perfect Round', desc:'0 misses, 30+ hits'}
+];
+var ach = JSON.parse(localStorage.getItem('br_reflex_ach') || '{}');
+var toastQueue = [];
+var toastShowing = false;
+
+// ================= SOUND =================
+var audioCtx = null;
+function beep(freq, dur, type, vol){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = vol || 0.08;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function soundHit(){ beep(880, .08); setTimeout(function(){ beep(1100, .1); }, 50); }
+function soundMiss(){ beep(180, .15, 'sawtooth'); }
+function soundCombo(){ beep(1320, .1); setTimeout(function(){ beep(1760, .12); }, 80); }
+function soundWin(){ beep(523, .1); setTimeout(function(){ beep(659, .1); }, 100); setTimeout(function(){ beep(784, .2); }, 200); }
+
+function showToast(msg){
+  toastQueue.push(msg);
+  if(!toastShowing) nextToast();
+}
+function nextToast(){
+  if(toastQueue.length === 0){ toastShowing = false; return; }
+  toastShowing = true;
+  var el = document.getElementById('toast');
+  el.textContent = toastQueue.shift();
+  el.classList.add('show');
+  setTimeout(function(){
+    el.classList.remove('show');
+    setTimeout(nextToast, 300);
+  }, 1600);
+}
+function showNotify(msg, cls){
+  var el = document.getElementById('notify');
+  el.textContent = msg;
+  el.className = 'notify show' + (cls ? ' ' + cls : '');
+  clearTimeout(showNotify.timer);
+  showNotify.timer = setTimeout(function(){ el.classList.remove('show'); }, 800);
+}
+
+function unlockAchievement(id){
+  if(ach[id]) return;
+  ach[id] = true;
+  localStorage.setItem('br_reflex_ach', JSON.stringify(ach));
+  var a = null;
+  for(var i=0;i<ACH_LIST.length;i++) if(ACH_LIST[i].id === id){ a = ACH_LIST[i]; break; }
+  if(a) showToast('🏅 ' + a.name + ' unlocked!');
+  beep(880, .08);
+}
+
+// ================= THREE SETUP =================
+function initThree(){
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x071321);
+  scene.fog = new THREE.FogExp2(0x071321, 0.03);
+
+  camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 8);
+
+  renderer = new THREE.WebGLRenderer({
+    canvas: document.getElementById('game-canvas'),
+    antialias: true
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  // Lights
+  var hemi = new THREE.HemisphereLight(0xffffff, 0x222244, 0.8);
+  scene.add(hemi);
+  var dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(5, 5, 5);
+  scene.add(dirLight);
+
+  // Grid floor for depth
+  var gridHelper = new THREE.GridHelper(20, 20, 0x19d3e6, 0x102338);
+  gridHelper.position.y = -3;
+  scene.add(gridHelper);
+
+  // Background stars
+  var starsGeo = new THREE.BufferGeometry();
+  var starsCount = 400;
+  var starsPos = new Float32Array(starsCount * 3);
+  for(var i=0;i<starsCount;i++){
+    starsPos[i*3] = (Math.random() - 0.5) * 60;
+    starsPos[i*3+1] = (Math.random() - 0.5) * 40;
+    starsPos[i*3+2] = -Math.random() * 30 - 5;
+  }
+  starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+  var starsMat = new THREE.PointsMaterial({ color: 0x88aacc, size: 0.1 });
+  var stars = new THREE.Points(starsGeo, starsMat);
+  scene.add(stars);
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+  clock = new THREE.Clock();
+}
+
+function resizeCanvas(){
+  if(!renderer) return;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ================= TARGET CREATION =================
+function createTarget(type){
+  // type: 'normal', 'green', 'red', 'sequence'
+  var geo = new THREE.SphereGeometry(0.5, 16, 12);
+  var color, emissive;
+  if(type === 'green'){ color = 0x35d49a; emissive = 0x1a6b4d; }
+  else if(type === 'red'){ color = 0xff667a; emissive = 0x8a1a2d; }
+  else if(type === 'sequence'){ color = 0xffc94a; emissive = 0x7a5c00; }
+  else { color = 0x19d3e6; emissive = 0x0d6b7a; }
+
+  var mat = new THREE.MeshStandardMaterial({
+    color: color, emissive: emissive, emissiveIntensity: 0.6,
+    roughness: 0.3, metalness: 0.4
+  });
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(
+    (Math.random() - 0.5) * 7,
+    (Math.random() - 0.5) * 4.5,
+    (Math.random() - 0.5) * 4 - 2
+  );
+  mesh.userData = {
+    type: type,
+    lifetime: DIFFS[currentDiff].lifetime,
+    maxLifetime: DIFFS[currentDiff].lifetime,
+    speed: DIFFS[currentDiff].speed,
+    dir: new THREE.Vector3(
+      (Math.random() - 0.5) * DIFFS[currentDiff].speed * 2,
+      (Math.random() - 0.5) * DIFFS[currentDiff].speed * 2,
+      (Math.random() - 0.5) * DIFFS[currentDiff].speed
+    ),
+    seqNum: type === 'sequence' ? sequenceNext++ : 0,
+    spawnTime: Date.now()
+  };
+  scene.add(mesh);
+  targets.push(mesh);
+
+  // Add glow ring
+  var ringGeo = new THREE.RingGeometry(0.5, 0.7, 24);
+  var ringMat = new THREE.MeshBasicMaterial({
+    color: color, side: THREE.DoubleSide, transparent: true, opacity: 0.4
+  });
+  var ring = new THREE.Mesh(ringGeo, ringMat);
+  mesh.add(ring);
+  mesh.userData.ring = ring;
+
+  return mesh;
+}
+
+// ================= PARTICLE EXPLOSION =================
+function explodeAt(pos, color){
+  var count = 12;
+  for(var i=0;i<count;i++){
+    var geo = new THREE.SphereGeometry(0.08, 6, 4);
+    var mat = new THREE.MeshBasicMaterial({ color: color });
+    var p = new THREE.Mesh(geo, mat);
+    p.position.copy(pos);
+    var vel = new THREE.Vector3(
+      (Math.random() - 0.5) * 8,
+      (Math.random() - 0.5) * 8,
+      (Math.random() - 0.5) * 8
+    );
+    p.userData = { vel: vel, life: 0.6, maxLife: 0.6 };
+    scene.add(p);
+    particles.push(p);
+  }
+}
+
+// ================= GAME LOOP =================
+function animate(){
+  requestAnimationFrame(animate);
+  var dt = Math.min(0.05, clock.getDelta());
+
+  if(gameState === 'playing'){
+    // Update timer
+    var now = Date.now();
+    if(gameEndTime === 0) gameEndTime = now + totalTime * 1000;
+    timeLeft = Math.max(0, (gameEndTime - now) / 1000);
+    document.getElementById('time').textContent = Math.ceil(timeLeft);
+    if(timeLeft <= 0) endGame();
+
+    // Spawn targets
+    spawnTimer -= dt;
+    if(spawnTimer <= 0){
+      spawnTimer = DIFFS[currentDiff].spawnRate;
+      spawnTarget();
+    }
+
+    // Update targets
+    for(var i=targets.length-1;i>=0;i--){
+      var t = targets[i];
+      t.userData.lifetime -= dt;
+      if(t.userData.lifetime <= 0){
+        // Expired
+        if(t.userData.type === 'normal' || t.userData.type === 'green'){
+          misses++;
+          combo = 0;
+          updateHUD();
+        }
+        scene.remove(t);
+        targets.splice(i, 1);
+        continue;
+      }
+      // Move
+      t.position.add(t.userData.dir.clone().multiplyScalar(dt));
+      // Bounce off bounds
+      if(Math.abs(t.position.x) > 4) t.userData.dir.x *= -1;
+      if(Math.abs(t.position.y) > 2.5) t.userData.dir.y *= -1;
+      if(t.position.z > 1 || t.position.z < -5) t.userData.dir.z *= -1;
+
+      // Shrinking mode: reduce scale
+      if(currentMode === 'shrinking'){
+        var s = t.userData.lifetime / t.userData.maxLifetime;
+        t.scale.setScalar(Math.max(0.3, s));
+      }
+
+      // Pulse ring
+      if(t.userData.ring){
+        t.userData.ring.rotation.z += dt * 2;
+        t.userData.ring.scale.setScalar(1 + Math.sin(now * 0.005) * 0.1);
+      }
+    }
+  }
+
+  // Update particles (even when paused, but slow)
+  for(var i=particles.length-1;i>=0;i--){
+    var p = particles[i];
+    p.userData.life -= dt;
+    if(p.userData.life <= 0){
+      scene.remove(p);
+      particles.splice(i, 1);
+      continue;
+    }
+    p.position.add(p.userData.vel.clone().multiplyScalar(dt));
+    p.userData.vel.y -= dt * 5; // gravity
+    var s = p.userData.life / p.userData.maxLife;
+    p.scale.setScalar(Math.max(0.01, s));
+  }
+
+  renderer.render(scene, camera);
+}
+
+function spawnTarget(){
+  if(currentMode === 'colortrap'){
+    var isGreen = Math.random() < 0.6;
+    createTarget(isGreen ? 'green' : 'red');
+  } else if(currentMode === 'sequence'){
+    // Keep sequence numbers visible
+    var existingSeq = targets.filter(function(t){ return t.userData.type === 'sequence'; });
+    if(existingSeq.length < 3){
+      createTarget('sequence');
+    }
+  } else {
+    createTarget('normal');
+  }
+}
+
+// ================= CLICK HANDLER =================
+document.getElementById('game-canvas').addEventListener('click', function(e){
+  if(gameState !== 'playing') return;
+  totalClicks++;
+  var rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  var intersects = raycaster.intersectObjects(targets, true);
+
+  if(intersects.length > 0){
+    // Find parent that is a target
+    var obj = intersects[0].object;
+    while(obj.parent && targets.indexOf(obj) === -1) obj = obj.parent;
+    if(targets.indexOf(obj) === -1) return;
+
+    var ud = obj.userData;
+    var isHit = false;
+    var points = 10;
+
+    if(currentMode === 'colortrap'){
+      if(ud.type === 'green'){
+        isHit = true; points = 15;
+      } else {
+        // Clicked red trap
+        score = Math.max(0, score - 10);
+        combo = 0;
+        misses++;
+        showNotify('💣 Red trap! -10', 'miss');
+        soundMiss();
+      }
+    } else if(currentMode === 'sequence'){
+      if(ud.seqNum === 1){
+        isHit = true; points = 15;
+        // Renumber remaining
+        targets.forEach(function(t){
+          if(t.userData.type === 'sequence' && t.userData.seqNum > 1){
+            t.userData.seqNum--;
+          }
+        });
+      } else {
+        score = Math.max(0, score - 10);
+        combo = 0;
+        showNotify('❌ Wrong order! -10', 'miss');
+        soundMiss();
+      }
+    } else if(currentMode === 'shrinking'){
+      isHit = true;
+      var lifeRatio = ud.lifetime / ud.maxLifetime;
+      points = Math.round(20 + lifeRatio * 30);
+    } else {
+      isHit = true;
+      points = 10;
+    }
+
+    if(isHit){
+      var reaction = Date.now() - ud.spawnTime;
+      if(reaction < 200) unlockAchievement('speed');
+      combo++;
+      maxCombo = Math.max(maxCombo, combo);
+      var multiplier = 1 + Math.floor(combo / 5) * 0.5;
+      score += Math.round(points * multiplier);
+      hits++;
+      showNotify('+' + Math.round(points * multiplier) + (combo > 1 ? ' 🔥 x' + combo : ''), 'hit');
+      soundHit();
+      if(combo >= 10) unlockAchievement('combo10');
+      if(combo >= 25) unlockAchievement('combo25');
+      if(hits >= 10) unlockAchievement('first10');
+      if(score >= 100) unlockAchievement('score100');
+      if(score >= 500) unlockAchievement('score500');
+      explodeAt(obj.position.clone(), obj.material.color.getHex());
+    }
+
+    scene.remove(obj);
+    targets.splice(targets.indexOf(obj), 1);
+    updateHUD();
+  } else {
+    // Miss
+    misses++;
+    combo = 0;
+    showNotify('Miss!', 'miss');
+    soundMiss();
+    updateHUD();
+  }
+});
+
+function updateHUD(){
+  document.getElementById('score').textContent = score;
+  document.getElementById('combo').textContent = combo;
+  document.getElementById('hits').textContent = hits;
+  var total = hits + misses;
+  var acc = total > 0 ? Math.round((hits / total) * 100) : 100;
+  document.getElementById('accuracy').textContent = acc + '%';
+  if(totalClicks >= 20 && misses === 0 && hits >= 20) unlockAchievement('sharp');
+}
+
+// ================= START / END =================
+function startGame(){
+  gameState = 'playing';
+  score = 0; combo = 0; maxCombo = 0; hits = 0; misses = 0; totalClicks = 0;
+  timeLeft = DIFFS[currentDiff].timeBonus;
+  totalTime = timeLeft;
+  gameEndTime = 0;
+  spawnTimer = 0;
+  sequenceNext = 1;
+
+  // Clear old targets and particles
+  targets.forEach(function(t){ scene.remove(t); });
+  targets = [];
+  particles.forEach(function(p){ scene.remove(p); });
+  particles = [];
+
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('pausedBanner').classList.remove('show');
+  document.getElementById('modeIndicator').textContent = MODES[currentMode].name + ' • ' + DIFFS[currentDiff].name;
+  updateHUD();
+  document.getElementById('time').textContent = Math.ceil(timeLeft);
+}
+
+function endGame(){
+  gameState = 'over';
+  soundWin();
+  if(score > bestScore){
+    bestScore = score;
+    localStorage.setItem('br_reflex_best', bestScore);
+  }
+  if(misses === 0 && hits >= 30) unlockAchievement('perfect');
+
+  var total = hits + misses;
+  var acc = total > 0 ? Math.round((hits / total) * 100) : 0;
+  var stars = 1;
+  if(score >= 200 && acc >= 80) stars = 2;
+  if(score >= 500 && acc >= 90) stars = 3;
+
+  document.getElementById('overlay').classList.remove('hidden');
+  var ov = document.getElementById('overlay');
+  ov.querySelector('h1').textContent = '🏆 GAME OVER';
+  ov.querySelector('.sub').innerHTML =
+    '⭐ સ્કોર: <b style="color:#2ecc71;font-size:22px">' + score + '</b><br>' +
+    '💥 હિટ્સ: <b>' + hits + '</b> • ❌ મિસ: <b>' + misses + '</b><br>' +
+    '🎯 એક્યુરસી: <b>' + acc + '%</b> • 🔥 મેક્સ કોમ્બો: <b>' + maxCombo + '</b><br>' +
+    '🏆 બેસ્ટ: <b>' + bestScore + '</b><br>' +
+    '<span style="font-size:22px;letter-spacing:4px">' + '⭐'.repeat(stars) + '</span>';
+  ov.querySelector('#bestScore').textContent = bestScore;
+  document.getElementById('modeIndicator').textContent = 'Game Over';
+}
+
+// ================= UI BINDINGS =================
+document.getElementById('startBtn').onclick = startGame;
+
+document.querySelectorAll('#modeSelector .mode-btn').forEach(function(btn){
+  btn.onclick = function(){
+    document.querySelectorAll('#modeSelector .mode-btn').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+  };
+});
+
+document.querySelectorAll('#diffSelector .diff-btn').forEach(function(btn){
+  btn.onclick = function(){
+    document.querySelectorAll('#diffSelector .diff-btn').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    currentDiff = btn.dataset.diff;
+  };
+});
+
+document.getElementById('achBtn').onclick = function(){
+  var list = document.getElementById('achList');
+  list.innerHTML = '';
+  ACH_LIST.forEach(function(a){
+    var d = document.createElement('div');
+    d.className = 'ach' + (ach[a.id] ? '' : ' locked');
+    d.innerHTML = '<span class="icon">' + a.icon + '</span><div><b>' + a.name + '</b><br><span style="color:var(--muted)">' + a.desc + '</span></div>';
+    list.appendChild(d);
+  });
+  document.getElementById('achModal').classList.add('show');
+};
+
+document.getElementById('guideBtn').onclick = function(){
+  document.getElementById('guideModal').classList.add('show');
+};
+
+document.getElementById('themeBtn').onclick = function(){
+  document.body.classList.toggle('light');
+  localStorage.setItem('br_reflex_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  this.textContent = document.body.classList.contains('light') ? '🌙 Theme' : '☀️ Theme';
+  // Also update scene background
+  if(scene){
+    scene.background = new THREE.Color(document.body.classList.contains('light') ? 0xd2edf5 : 0x071321);
+    scene.fog.color = scene.background;
+  }
+};
+
+// ================= KEYBOARD =================
+window.addEventListener('keydown', function(e){
+  if(e.key === ' '){
+    e.preventDefault();
+    if(gameState === 'playing'){
+      gameState = 'paused';
+      document.getElementById('pausedBanner').classList.add('show');
+    } else if(gameState === 'paused'){
+      gameState = 'playing';
+      gameEndTime = Date.now() + timeLeft * 1000;
+      document.getElementById('pausedBanner').classList.remove('show');
+    }
+  } else if(e.key === 'Escape'){
+    gameState = 'menu';
+    document.getElementById('overlay').classList.remove('hidden');
+    document.getElementById('pausedBanner').classList.remove('show');
+    targets.forEach(function(t){ scene.remove(t); });
+    targets = [];
+  } else if(e.key === 'r' || e.key === 'R'){
+    if(gameState === 'playing' || gameState === 'paused' || gameState === 'over'){
+      startGame();
+    }
+  }
+});
+
+// ================= BOOT =================
+initThree();
+document.getElementById('bestScore').textContent = bestScore;
+if(localStorage.getItem('br_reflex_theme') === 'light'){
+  document.body.classList.add('light');
+  document.getElementById('themeBtn').textContent = '🌙 Theme';
+  if(scene){
+    scene.background = new THREE.Color(0xd2edf5);
+    scene.fog.color = scene.background;
+  }
+}
+animate();
+</script>
+</body>
+</html>

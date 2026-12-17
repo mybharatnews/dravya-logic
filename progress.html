@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrainRush - Progress Report</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; color: #333; }
+        .report-container { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; }
+        h1 { color: #1a73e8; margin-bottom: 20px; }
+        .stat-box { background: #e8f0fe; padding: 15px; border-radius: 10px; margin-bottom: 15px; font-size: 18px; font-weight: bold; color: #1a73e8; }
+        .back-btn { display: inline-block; margin-top: 20px; text-decoration: none; background: #1a73e8; color: white; padding: 10px 20px; border-radius: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="report-container">
+        <h1>📊 Progress Report</h1>
+        
+        <div class="stat-box" id="total-score-box">
+            🏆 કુલ સ્કોર: <span id="total-score">0</span>
+        </div>
+        
+        <div class="stat-box" id="total-quiz-box">
+            🎯 કુલ રમેલી ક્વિઝ: <span id="total-quiz">0</span>
+        </div>
+
+        <div class="stat-box" id="streak-box" style="background: #fff3e0; color: #e65100;">
+            🔥 સતત રમેલા દિવસો: <span id="current-streak">0</span>
+        </div>
+
+        <a href="grammar.html" class="back-btn">⬅ Back to Library</a>
+    </div>
+
+    <script>
+        // લોકલ સ્ટોરેજમાંથી ડેટા મેળવો (અથવા ડિફોલ્ટ વેલ્યુ સેટ કરો)
+        let totalScore = 0;
+        let totalQuizzes = 0;
+        let currentStreak = 1;
+
+        try {
+            // જો ડેટા ના મળે તો ડિફોલ્ટ 0 લેશે
+            totalScore = parseInt(localStorage.getItem('brainrush_total_score')) || 0;
+            totalQuizzes = parseInt(localStorage.getItem('brainrush_total_quizzes')) || 0;
+            currentStreak = parseInt(localStorage.getItem('dailyStreak')) || 1;
+        } catch(e) {
+            // જો બ્રાઉઝર બ્લોક કરે તો પણ ડિફોલ્ટ વેલ્યુ દેખાશે
+            console.log("Storage blocked, showing default values.");
+        }
+
+        // સ્ક્રીન પર ડેટા બતાવો
+        document.getElementById('total-score').innerText = totalScore + " પોઈન્ટ્સ";
+        document.getElementById('total-quiz').innerText = totalQuizzes + " વખત";
+        document.getElementById('current-streak').innerText = currentStreak + " દિવસ";
+    </script>
+</body>
+</html>

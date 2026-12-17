@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head><title>Icon Maker</title>
+<style>body{background:#111;display:flex;flex-direction:column;align-items:center;gap:20px;padding:30px;font-family:sans-serif;color:#fff}
+canvas{background:#071321;border-radius:20px;border:2px solid #ffc94a}
+button{padding:12px 24px;background:#35d49a;border:none;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer}
+a{color:#19d3e6;text-decoration:none;font-size:14px;padding:10px 20px;border:2px solid #19d3e6;border-radius:8px}</style>
+</head>
+<body>
+<h2>DRAVY LOGIC Icon Maker</h2>
+<canvas id="c192" width="192" height="192"></canvas>
+<a id="dl192" download="icon-192.png">⬇️ Download icon-192.png</a>
+<canvas id="c512" width="512" height="512"></canvas>
+<a id="dl512" download="icon-512.png">⬇️ Download icon-512.png</a>
+<script>
+function drawIcon(id){
+  var c = document.getElementById(id);
+  var ctx = c.getContext('2d');
+  var size = c.width;
+  // Background gradient
+  var grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#0a1a2a');
+  grad.addColorStop(1, '#102338');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  // Glow circle
+  ctx.beginPath();
+  ctx.arc(size/2, size/2, size*0.38, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255, 201, 74, 0.15)';
+  ctx.fill();
+  // Brain emoji
+  ctx.font = (size*0.5) + 'px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🧠', size/2, size*0.42);
+  // DRAVY text
+  ctx.font = 'bold ' + (size*0.11) + 'px "Segoe UI", sans-serif';
+  ctx.fillStyle = '#ffc94a';
+  ctx.fillText('DRAVY', size/2, size*0.72);
+  ctx.font = 'bold ' + (size*0.09) + 'px "Segoe UI", sans-serif';
+  ctx.fillStyle = '#19d3e6';
+  ctx.fillText('LOGIC', size/2, size*0.84);
+}
+drawIcon('c192');
+drawIcon('c512');
+
+document.getElementById('dl192').onclick = function(){
+  this.href = document.getElementById('c192').toDataURL('image/png');
+};
+document.getElementById('dl512').onclick = function(){
+  this.href = document.getElementById('c512').toDataURL('image/png');
+};
+</script>
+</body>
+</html>

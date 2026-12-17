@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BrainRush — Nonogram Pro MAX</title>
+<style>
+:root{
+  --bg:#071321;--panel:#102338;--line:#29465d;--text:#eaf5ff;--muted:#91aabd;
+  --accent:#19d3e6;--gold:#ffc94a;--green:#35d49a;--red:#ff667a;
+  --cellBg:#0c1e30;--cellHover:#1b4464;--cellFilled:#ffc94a;--cellX:#5a2a3d;
+}
+body.light{
+  --bg:#e8f1f7;--panel:#ffffff;--line:#c3d3df;--text:#12283a;--muted:#587184;
+  --cellBg:#f0f6fa;--cellHover:#d9e9f4;--cellFilled:#ffb300;--cellX:#e2a5b5;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(circle at 15% 0%,#153d50 0,var(--bg) 50%,#03080e 100%);
+  color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;padding:12px 8px 20px;touch-action:none;overflow-x:hidden;
+  transition:background .3s;
+}
+body.light{background:radial-gradient(circle at 15% 0%,#d2edf5 0,var(--bg) 55%,#cbd9e4 100%)}
+h1{font-size:22px;font-weight:900;letter-spacing:1.5px;color:var(--gold);
+  text-shadow:0 0 18px rgba(255,201,74,.6);text-align:center}
+.sub{font-size:11px;color:var(--muted);margin-bottom:8px;text-align:center}
+
+.diffs{width:100%;max-width:620px;display:flex;gap:5px;margin-bottom:8px;overflow-x:auto;padding-bottom:4px}
+.diffs button{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:9px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.diffs button.active{
+  background:linear-gradient(135deg,var(--accent),#0d8ea3);
+  color:#00141b;border-color:transparent;
+}
+
+.bar{width:100%;max-width:620px;display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;justify-content:center}
+.pill{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:9px;padding:7px 11px;font-size:11px;font-weight:800;cursor:pointer;transition:.15s;
+}
+.pill:hover{background:rgba(255,255,255,.08)}
+.pill.gold{color:var(--gold)}
+
+.top{
+  width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:6px;margin-bottom:10px;
+}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 4px;text-align:center}
+.box small{display:block;font-size:9px;color:var(--muted);font-weight:700}
+.box b{font-size:15px;font-variant-numeric:tabular-nums}
+.box.time b{color:var(--accent)}
+.box.mistakes b{color:var(--red)}
+.box.score b{color:var(--green)}
+.box.level b{color:var(--gold)}
+
+.board-wrap{
+  position:relative;width:100%;max-width:620px;
+  background:var(--panel);border-radius:16px;padding:14px;
+  box-shadow:0 12px 40px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06);
+  overflow:auto;
+}
+.nono-table{display:grid;gap:2px;margin:0 auto}
+.clue-corner{}
+.row-clue{
+  display:flex;align-items:center;justify-content:flex-end;gap:4px;
+  padding:0 6px;font-size:12px;font-weight:800;color:var(--gold);
+  background:rgba(255,255,255,.03);border-radius:5px;
+}
+.col-clue{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:2px;font-size:12px;font-weight:800;color:var(--gold);
+  background:rgba(255,255,255,.03);border-radius:5px;padding:2px 0;
+}
+.clue-item{
+  background:rgba(255,201,74,.18);padding:2px 6px;border-radius:4px;
+  min-width:18px;text-align:center;line-height:1;
+}
+.cell{
+  width:100%;height:100%;background:var(--cellBg);
+  border-radius:3px;cursor:pointer;
+  transition:background .15s, transform .1s;
+  position:relative;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:900;color:var(--red);
+}
+.cell:hover{background:var(--cellHover)}
+.cell:active{transform:scale(.93)}
+.cell.filled{background:var(--cellFilled);box-shadow:inset 0 0 8px rgba(255,255,255,.25)}
+.cell.filled:hover{background:#ffdb70}
+.cell.x{background:var(--cellX);color:#fff}
+.cell.hintFlash{animation:hintFlash .8s ease}
+.cell.rowHighlight{box-shadow:inset 0 0 0 1px rgba(25,211,230,.55)}
+.cell.colHighlight{box-shadow:inset 0 0 0 1px rgba(25,211,230,.55)}
+.cell.solved{background:var(--green);box-shadow:0 0 10px rgba(53,212,154,.6)}
+.cell.reveal{animation:revealAnim .4s ease both}
+@keyframes revealAnim{
+  0%{transform:scale(.6);opacity:.3}
+  100%{transform:scale(1);opacity:1}
+}
+@keyframes hintFlash{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.15);box-shadow:0 0 22px 5px rgba(255,201,74,.9)}
+}
+
+.overlay{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;background:rgba(5,15,25,.94);border-radius:16px;
+  z-index:20;text-align:center;padding:20px;
+}
+.overlay.show{display:flex}
+.overlay h2{font-size:24px;color:var(--gold)}
+.overlay p{font-size:13px;color:#cfe3ef}
+.overlay .stars{font-size:28px;letter-spacing:4px}
+
+.controls{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.btn{
+  padding:10px 4px;border:none;border-radius:9px;font-weight:800;font-size:11px;
+  cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--text);transition:.15s;
+}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn.primary{background:linear-gradient(135deg,var(--green),#22a877);color:#001b10;border-color:transparent}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#e69c2e);color:#1a1200;border-color:transparent}
+.btn.accent{background:linear-gradient(135deg,var(--accent),#0d8ea3);color:#00141b;border-color:transparent}
+.btn.red{background:linear-gradient(135deg,var(--red),#b3344a);color:#fff;border-color:transparent}
+
+.msg{margin-top:8px;font-size:12px;font-weight:700;color:var(--accent);text-align:center;min-height:18px;max-width:620px}
+
+.toast{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-120px);
+  background:linear-gradient(135deg,#ffc94a,#e67e22);color:#1a1200;
+  padding:10px 18px;border-radius:24px;font-weight:900;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:100;transition:transform .35s;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.show{display:flex}
+.modalbox{width:min(100%,460px);max-height:80vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.modalbox h3{color:var(--gold);margin-bottom:10px;font-size:17px}
+.ach{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:12px}
+.ach.locked{opacity:.45}
+.ach .icon{font-size:20px}
+
+/* Level map */
+.level-map{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.level-tile{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:8px 4px;text-align:center;cursor:pointer;transition:.15s;
+  font-size:11px;font-weight:800;
+}
+.level-tile:hover{background:rgba(255,255,255,.08)}
+.level-tile.locked{opacity:.35;cursor:not-allowed}
+.level-tile.done{border-color:var(--green);background:rgba(53,212,154,.1)}
+.level-tile .num{font-size:15px;color:var(--gold);font-weight:900}
+.level-tile .pic-name{font-size:9px;color:var(--muted);margin-top:2px}
+.level-tile .stars{font-size:11px;margin-top:3px;color:var(--gold)}
+
+.guide-content{font-size:13px;line-height:1.7;color:#d6e7f3;text-align:left}
+.guide-content b{color:var(--gold)}
+.guide-content ul{margin-left:18px;margin-top:6px}
+
+@media(max-width:520px){
+  h1{font-size:18px}
+  .box b{font-size:13px}
+  .btn{font-size:10px;padding:9px 2px}
+  .row-clue,.col-clue{font-size:10px}
+  .board-wrap{padding:8px}
+  .level-map{grid-template-columns:repeat(4,1fr);gap:6px}
+}
+</style>
+</head>
+<body>
+
+<h1>🖼️ NONOGRAM PRO MAX</h1>
+<div class="sub">૫૦ ચિત્રો • લેવલ મેપ • ૩-સ્ટાર રેટિંગ • સ્માર્ટ હિન્ટ</div>
+
+<div class="diffs" id="diffBar" style="display:none">
+  <button class="active" data-size="5">5×5</button>
+  <button data-size="8">8×8</button>
+  <button data-size="10">10×10</button>
+  <button data-size="12">12×12</button>
+  <button data-size="15">15×15</button>
+</div>
+
+<div class="bar">
+  <button class="pill gold" id="mapBtn">🗺️ લેવલ મેપ</button>
+  <button class="pill" id="guideBtn">📖 ગાઇડ</button>
+  <button class="pill gold" id="dailyBtn">📅 Daily</button>
+  <button class="pill" id="themeBtn">☀️ Theme</button>
+  <button class="pill" id="soundBtn">🔊 Sound</button>
+</div>
+
+<div class="top">
+  <div class="box level"><small>🎯 લેવલ</small><b id="levelNum">1</b></div>
+  <div class="box time"><small>⏱️ TIME</small><b id="timer">00:00</b></div>
+  <div class="box mistakes"><small>❌ MISTAKES</small><b id="mistakes">0/5</b></div>
+  <div class="box score"><small>⭐ SCORE</small><b id="score">0</b></div>
+</div>
+
+<div class="board-wrap">
+  <div class="nono-table" id="nonoTable"></div>
+  <div class="overlay" id="overlay">
+    <h2 id="ovTitle">🎉 SOLVED!</h2>
+    <p id="ovText"></p>
+    <div class="stars" id="ovStars"></div>
+    <button class="btn primary" onclick="nextLevel()">Next Level</button>
+    <button class="btn" onclick="document.getElementById('overlay').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn primary" onclick="newGame()">🔄 Retry</button>
+  <button class="btn gold" onclick="undo()">↩️ Undo</button>
+  <button class="btn accent" onclick="hint()">💡 Hint</button>
+  <button class="btn" id="modeBtn" onclick="toggleMode()">✏️ Fill</button>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="toast" id="toast"></div>
+
+<!-- Level Map Modal -->
+<div class="modal" id="mapModal">
+  <div class="modalbox">
+    <h3>🗺️ લેવલ મેપ</h3>
+    <div class="level-map" id="levelMap"></div>
+    <button class="btn primary" style="margin-top:10px" onclick="document.getElementById('mapModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<!-- Guide Modal -->
+<div class="modal" id="guideModal">
+  <div class="modalbox">
+    <h3>📖 ગુજરાતી ગાઇડ</h3>
+    <div class="guide-content">
+      <p><b>નિયમો:</b> ઉપર અને ડાબે આપેલા નંબરના સંકેત પ્રમાણે ખાનાં ભરો. સંકેત દર્શાવે છે કે તે પંક્તિ કે કૉલમમાં કેટલા સળંગ ભરેલા ખાનાં છે.</p>
+      <p><b>કંટ્રોલ્સ:</b></p>
+      <ul>
+        <li><b>Fill:</b> ખાલી ખાનામાં ચોરસ ભરવા</li>
+        <li><b>X માર્ક:</b> જમણું ક્લિક કે X મોડ</li>
+        <li><b>Hint:</b> એક સાચું ખાનું ભરાવા માટે</li>
+        <li><b>Undo:</b> છેલ્લી ચાલ પાછી ખેંચવા</li>
+      </ul>
+      <p><b>ટિપ્સ:</b></p>
+      <ul>
+        <li>મોટા નંબર પહેલાં ભરો</li>
+        <li>ખાલી ખાનાં X થી ચિહ્નિત કરો</li>
+        <li>ઓવરલેપ લોજિક વાપરો</li>
+      </ul>
+      <p><b>સ્ટાર રેટિંગ:</b></p>
+      <ul>
+        <li>⭐⭐⭐ = ઝડપી + ભૂલ વગર</li>
+        <li>⭐⭐ = થોડી ભૂલો</li>
+        <li>⭐ = સમય/ભૂલો વધુ</li>
+      </ul>
+    </div>
+    <button class="btn primary" style="margin-top:10px" onclick="document.getElementById('guideModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<script>
+// ================= 50+ PICTURES =================
+var PATTERNS = [
+  // ===== 5×5 (10 pictures) =====
+  {id:1, size:5, name:'Heart', grid:[[0,1,0,1,0],[1,1,1,1,1],[1,1,1,1,1],[0,1,1,1,0],[0,0,1,0,0]]},
+  {id:2, size:5, name:'Star', grid:[[0,0,1,0,0],[0,1,1,1,0],[1,1,1,1,1],[0,1,1,1,0],[0,1,0,1,0]]},
+  {id:3, size:5, name:'Smiley', grid:[[0,1,1,1,0],[1,0,0,0,1],[1,1,0,1,1],[1,0,0,0,1],[0,1,1,1,0]]},
+  {id:4, size:5, name:'Cross', grid:[[0,0,1,0,0],[0,0,1,0,0],[1,1,1,1,1],[0,0,1,0,0],[0,0,1,0,0]]},
+  {id:5, size:5, name:'Square', grid:[[1,1,1,1,0],[1,0,0,1,0],[1,0,0,1,0],[1,1,1,1,0],[0,0,0,0,0]]},
+  {id:6, size:5, name:'Arrow Up', grid:[[0,0,1,0,0],[0,1,1,1,0],[1,1,1,1,1],[0,0,1,0,0],[0,0,1,0,0]]},
+  {id:7, size:5, name:'L Shape', grid:[[1,0,0,0,0],[1,0,0,0,0],[1,0,0,0,0],[1,0,0,0,0],[1,1,1,1,1]]},
+  {id:8, size:5, name:'Letter T', grid:[[1,1,1,1,1],[0,0,1,0,0],[0,0,1,0,0],[0,0,1,0,0],[0,0,1,0,0]]},
+  {id:9, size:5, name:'Diamond', grid:[[0,0,1,0,0],[0,1,1,1,0],[1,1,1,1,1],[0,1,1,1,0],[0,0,1,0,0]]},
+  {id:10, size:5, name:'Sun', grid:[[1,0,1,0,1],[0,1,1,1,0],[1,1,1,1,1],[0,1,1,1,0],[1,0,1,0,1]]},
+
+  // ===== 8×8 (15 pictures) =====
+  {id:11, size:8, name:'Arrow', grid:[[0,0,0,1,0,0,0,0],[0,0,1,1,1,0,0,0],[0,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,0],[0,0,0,1,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,1,0,0,0,0]]},
+  {id:12, size:8, name:'House', grid:[[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[0,1,0,0,0,0,1,0],[0,1,0,1,1,0,1,0],[0,1,0,1,1,0,1,0],[0,1,1,1,1,1,1,0]]},
+  {id:13, size:8, name:'Flower', grid:[[0,0,1,1,1,1,0,0],[0,1,1,0,0,1,1,0],[1,1,0,1,1,0,1,1],[1,0,1,1,1,1,0,1],[1,0,1,1,1,1,0,1],[1,1,0,1,1,0,1,1],[0,1,1,0,0,1,1,0],[0,0,1,1,1,1,0,0]]},
+  {id:14, size:8, name:'Face', grid:[[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[1,0,0,1,1,0,0,1],[1,0,0,1,1,0,0,1],[1,1,1,1,1,1,1,1],[1,0,1,1,1,1,0,1],[1,0,0,0,0,0,0,1],[0,1,1,1,1,1,1,0]]},
+  {id:15, size:8, name:'Fish', grid:[[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,0,1,1,1,0],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[0,1,1,0,1,1,1,0],[0,0,1,1,1,1,0,0],[0,0,0,1,1,0,0,0]]},
+  {id:16, size:8, name:'Crown', grid:[[1,0,1,0,0,1,0,1],[1,0,1,0,0,1,0,1],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[1,0,1,1,1,1,0,1],[1,0,1,1,1,1,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]]},
+  {id:17, size:8, name:'Tree', grid:[[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0]]},
+  {id:18, size:8, name:'Boat', grid:[[0,0,0,1,0,0,0,0],[0,0,1,1,1,0,0,0],[0,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,0]]},
+  {id:19, size:8, name:'Gift', grid:[[0,1,0,0,0,0,1,0],[0,1,1,1,1,1,1,0],[0,0,1,1,1,1,0,0],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[0,0,1,1,1,1,0,0],[0,0,1,1,1,1,0,0],[0,0,1,1,1,1,0,0]]},
+  {id:20, size:8, name:'Cat', grid:[[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[1,0,1,1,1,1,0,1],[1,1,1,1,1,1,1,1],[1,1,0,0,0,0,1,1],[1,1,0,0,0,0,1,1]]},
+  {id:21, size:8, name:'Leaf', grid:[[0,0,1,1,1,1,0,0],[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[1,1,1,0,0,1,1,1],[0,1,1,0,0,1,1,0],[0,0,1,0,0,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0]]},
+  {id:22, size:8, name:'Umbrella', grid:[[0,0,0,1,1,0,0,0],[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0]]},
+  {id:23, size:8, name:'Mug', grid:[[0,0,0,0,0,0,0,0],[1,1,1,1,1,0,0,0],[1,0,0,0,1,1,0,0],[1,0,0,0,1,0,1,0],[1,0,0,0,1,1,0,0],[1,1,1,1,1,0,0,0],[1,1,1,1,1,0,0,0],[0,0,0,0,0,0,0,0]]},
+  {id:24, size:8, name:'Music', grid:[[0,0,1,1,0,0,1,1],[0,0,1,1,0,0,1,1],[0,0,1,1,0,0,1,1],[0,0,1,1,0,0,1,1],[0,0,1,1,0,0,1,1],[0,1,1,1,0,1,1,1],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1]]},
+  {id:25, size:8, name:'Cloud', grid:[[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]]},
+
+  // ===== 10×10 (10 pictures) =====
+  {id:26, size:10, name:'Sun', grid:[[0,0,1,0,0,0,0,1,0,0],[0,0,0,1,0,0,1,0,0,0],[1,0,0,0,1,1,0,0,0,1],[0,1,0,1,1,1,1,0,1,0],[0,0,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,0,0],[0,1,0,1,1,1,1,0,1,0],[1,0,0,0,1,1,0,0,0,1],[0,0,0,1,0,0,1,0,0,0],[0,0,1,0,0,0,0,1,0,0]]},
+  {id:27, size:10, name:'Fish', grid:[[0,0,0,1,1,1,0,0,0,0],[0,0,1,1,1,1,1,0,0,0],[0,1,1,0,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,0],[0,1,1,0,1,1,1,1,0,0],[0,0,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,0,0,0,0]]},
+  {id:28, size:10, name:'Butterfly', grid:[[0,1,1,0,0,0,0,0,1,1],[1,1,1,1,0,0,0,1,1,1],[1,1,1,1,1,0,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1]]},
+  {id:29, size:10, name:'Rocket', grid:[[0,0,0,0,1,1,0,0,0,0],[0,0,0,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,0],[0,1,1,0,1,1,0,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,0,0,0],[0,0,0,0,1,1,0,0,0,0]]},
+  {id:30, size:10, name:'Apple', grid:[[0,0,0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0,0,0],[0,0,1,1,1,0,0,0,0,0],[0,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,0,0,0,0]]},
+  {id:31, size:10, name:'Car', grid:[[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,0,0,0,0,1,1,1],[0,1,1,0,0,0,0,1,1,0],[0,0,0,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,0,0,0]]},
+  {id:32, size:10, name:'Cat', grid:[[1,0,0,0,0,0,0,0,0,1],[1,1,0,0,0,0,0,0,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,0,0,0,0,0,0,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,0,1,1,1,1,0,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,0,0,0,0,1,1,1],[1,1,1,0,0,0,0,1,1,1]]},
+  {id:33, size:10, name:'Book', grid:[[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,0,0,0,0,0,0,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,0,0,0,0,0,0,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,0,0,0,0,0,0,1,0],[0,1,1,1,1,1,1,1,1,0],[0,1,0,0,0,0,0,0,1,0],[0,1,1,1,1,1,1,1,1,0]]},
+  {id:34, size:10, name:'Trophy', grid:[[0,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,0],[1,1,0,0,0,0,0,0,1,1],[1,1,0,0,0,0,0,0,1,1],[0,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,0,0]]},
+  {id:35, size:10, name:'Ghost', grid:[[0,0,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1],[1,1,0,1,1,1,1,0,1,1],[1,1,0,1,1,1,1,0,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1],[1,1,0,1,1,0,1,1,0,1]]},
+
+  // ===== 12×12 (8 pictures) =====
+  {id:36, size:12, name:'Moon', grid:[[0,0,0,0,0,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,0,0,1,1,1,0],[0,0,1,1,1,0,0,0,0,1,1,0],[0,0,1,1,0,0,0,0,0,0,1,1],[0,1,1,1,0,0,0,0,0,0,1,1],[0,1,1,1,0,0,0,0,0,0,1,1],[0,0,1,1,0,0,0,0,0,0,1,1],[0,0,1,1,1,0,0,0,0,1,1,0],[0,0,0,1,1,1,0,0,1,1,1,0],[0,0,0,0,1,1,1,1,1,1,0,0],[0,0,0,0,0,1,1,1,1,0,0,0]]},
+  {id:37, size:12, name:'Tree', grid:[[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0]]},
+  {id:38, size:12, name:'Bird', grid:[[0,0,0,0,0,0,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,0,0,0,0],[0,0,0,0,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,0,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0],[0,0,0,1,1,0,0,1,1,0,0,0],[0,0,1,1,0,0,0,0,1,1,0,0],[0,0,1,0,0,0,0,0,0,1,0,0]]},
+  {id:39, size:12, name:'Sailboat', grid:[[0,0,0,0,0,1,0,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,1,1,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,0,0,1,1,1,1,1,1,0],[0,0,0,0,0,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,0]]},
+  {id:40, size:12, name:'Apple', grid:[[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,0,0,0,0,0],[0,0,0,0,1,1,0,0,0,0,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,0,0,0,0]]},
+  {id:41, size:12, name:'Butterfly', grid:[[0,1,1,1,0,0,0,0,1,1,1,0],[1,1,1,1,1,0,0,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,0,0,0,0,1,1,1,1]]},
+  {id:42, size:12, name:'Castle', grid:[[1,0,1,0,1,0,1,0,1,0,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,1,0,1,0,1,0,1,0,1,0],[1,0,1,0,1,0,1,0,1,0,1,0],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,0,0,0,0,1,1,1,1],[1,1,1,1,0,0,0,0,1,1,1,1],[1,1,1,1,0,0,0,0,1,1,1,1],[1,1,1,1,0,0,0,0,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0]]},
+  {id:43, size:12, name:'Ice Cream', grid:[[0,0,0,1,1,0,0,0,0,0,0,0],[0,0,1,1,1,1,0,0,0,0,0,0],[0,1,1,1,1,1,1,0,0,0,0,0],[0,1,1,1,1,1,1,0,0,0,0,0],[0,1,1,1,1,1,1,0,0,0,0,0],[0,0,1,1,1,1,0,0,0,0,0,0],[0,0,0,1,1,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0,0,0,0,0],[0,0,1,1,0,0,0,0,0,0,0,0],[0,0,1,0,0,0,0,0,0,0,0,0],[0,1,1,0,0,0,0,0,0,0,0,0],[0,1,0,0,0,0,0,0,0,0,0,0]]},
+
+  // ===== 15×15 (10 pictures) =====
+  {id:44, size:15, name:'Butterfly', grid:[[0,0,1,1,0,0,0,1,0,0,0,1,1,0,0],[0,1,1,1,1,0,0,1,0,0,1,1,1,1,0],[1,1,1,1,1,1,0,1,0,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,0,1,0,1,1,1,1,1,1]]},
+  {id:45, size:15, name:'Diamond', grid:[[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0]]},
+  {id:46, size:15, name:'Rocket', grid:[[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,0,1,1,1,0,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0]]},
+  {id:47, size:15, name:'Tree', grid:[[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0]]},
+  {id:48, size:15, name:'Heart', grid:[[0,0,1,1,1,0,0,0,0,0,1,1,1,0,0],[0,1,1,1,1,1,0,0,0,1,1,1,1,1,0],[1,1,1,1,1,1,1,0,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]},
+  {id:49, size:15, name:'Star', grid:[[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,0,0,1,1,1,0,0,1,1,1],[1,1,1,0,0,0,0,1,1,1,0,0,0,1,1],[1,1,0,0,0,0,1,1,1,1,1,0,0,0,1],[1,0,0,0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0]]},
+  {id:50, size:15, name:'Flower', grid:[[0,0,0,1,1,0,0,0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0,0,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0]]},
+  {id:51, size:15, name:'Sun', grid:[[0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],[0,0,0,0,1,0,0,1,0,0,1,0,0,0,0],[0,0,0,0,0,1,0,1,0,1,0,0,0,0,0],[1,0,0,0,0,0,1,1,1,0,0,0,0,0,1],[0,1,0,0,0,1,1,1,1,1,0,0,0,1,0],[0,0,1,0,1,1,1,1,1,1,1,0,1,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,0,1,1,1,1,1,1,1,0,1,0,0],[0,1,0,0,0,1,1,1,1,1,0,0,0,1,0],[1,0,0,0,0,0,1,1,1,0,0,0,0,0,1],[0,0,0,0,0,1,0,1,0,1,0,0,0,0,0],[0,0,0,0,1,0,0,1,0,0,1,0,0,0,0],[0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]]},
+  {id:52, size:15, name:'Skull', grid:[[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,0,0,1,1,1,1,1,1,1,0,0,1,0],[0,1,0,0,1,1,1,1,1,1,1,0,0,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,0,1,0,1,0,1,1,0,0,0],[0,0,0,1,1,0,1,0,1,0,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]},
+  {id:53, size:15, name:'Crown', grid:[[0,1,0,0,0,0,0,0,0,0,0,0,0,1,0],[0,1,0,0,0,0,0,0,0,0,0,0,0,1,0],[0,1,1,0,0,0,0,0,0,0,0,0,1,1,0],[0,1,1,1,0,0,0,0,0,0,0,1,1,1,0],[0,1,1,1,1,0,0,0,0,0,1,1,1,1,0],[0,1,1,1,1,1,0,0,0,1,1,1,1,1,0],[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]}
+];
+
+// ================= STATE =================
+var SIZE = 5;
+var solution = [];
+var grid = [];
+var rowClues = [];
+var colClues = [];
+var timer = 0, timerInt = null;
+var mistakes = 0;
+var maxMistakes = 5;
+var score = 0;
+var gameWon = false;
+var dailyMode = false;
+var soundOn = true;
+var xMode = false;
+var moveHistory = [];
+var currentPattern = null;
+var selectedCell = null;
+var currentLevelId = 1;
+var revealed = false;
+
+// Progress / saves
+var progress = JSON.parse(localStorage.getItem('br_ngmx_progress') || '{"unlocked":1,"stars":{}}');
+
+// ================= SOUND =================
+var audioCtx = null;
+function beep(freq, dur, type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.06;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function soundCorrect(){ beep(660, .08); }
+function soundWrong(){ beep(150, .28, 'sawtooth'); }
+function soundWin(){
+  beep(523, .12); setTimeout(function(){ beep(659, .12); }, 130);
+  setTimeout(function(){ beep(784, .25); }, 260);
+}
+function soundClick(){ beep(400, .03); }
+
+// ================= UTIL =================
+function formatTime(s){
+  var m = Math.floor(s/60), ss = s%60;
+  return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;
+}
+function showToast(msg){
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function(){ el.classList.remove('show'); }, 2000);
+}
+
+// ================= CLUE =================
+function computeRowClues(sol){
+  var clues = [];
+  for(var r=0;r<sol.length;r++){
+    var groups = [], cur = 0;
+    for(var c=0;c<sol[r].length;c++){
+      if(sol[r][c] === 1) cur++;
+      else { if(cur > 0){ groups.push(cur); cur = 0; } }
+    }
+    if(cur > 0) groups.push(cur);
+    clues.push(groups.length ? groups : [0]);
+  }
+  return clues;
+}
+function computeColClues(sol){
+  var size = sol.length;
+  var clues = [];
+  for(var c=0;c<size;c++){
+    var groups = [], cur = 0;
+    for(var r=0;r<size;r++){
+      if(sol[r][c] === 1) cur++;
+      else { if(cur > 0){ groups.push(cur); cur = 0; } }
+    }
+    if(cur > 0) groups.push(cur);
+    clues.push(groups.length ? groups : [0]);
+  }
+  return clues;
+}
+
+// ================= GAME =================
+function startLevel(levelId){
+  var p = null;
+  for(var i=0;i<PATTERNS.length;i++) if(PATTERNS[i].id === levelId){ p = PATTERNS[i]; break; }
+  if(!p) p = PATTERNS[0];
+  currentPattern = p;
+  currentLevelId = p.id;
+  SIZE = p.size;
+  solution = p.grid.map(function(r){ return r.slice(); });
+  grid = [];
+  for(var r=0;r<SIZE;r++){
+    var row = [];
+    for(var c=0;c<SIZE;c++) row.push(0);
+    grid.push(row);
+  }
+  rowClues = computeRowClues(solution);
+  colClues = computeColClues(solution);
+  timer = 0; mistakes = 0; score = 0; gameWon = false;
+  xMode = false; revealed = false; moveHistory = [];
+  document.getElementById('modeBtn').textContent = '✏️ Fill';
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('msg').textContent = '';
+  document.getElementById('levelNum').textContent = currentLevelId;
+  document.getElementById('mistakes').textContent = '0/' + maxMistakes;
+  document.getElementById('score').textContent = '0';
+  updateTimerDisplay();
+  clearInterval(timerInt);
+  startTimer();
+  render();
+  saveGame();
+}
+
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt = setInterval(function(){
+    if(gameWon) return;
+    timer++;
+    updateTimerDisplay();
+  }, 1000);
+}
+function updateTimerDisplay(){
+  document.getElementById('timer').textContent = formatTime(timer);
+}
+
+// ================= RENDER =================
+function render(){
+  var wrapWidth = Math.min(620, window.innerWidth - 30);
+  var maxClueLen = 1;
+  for(var i=0;i<colClues.length;i++) if(colClues[i].length > maxClueLen) maxClueLen = colClues[i].length;
+  var maxRowClueLen = 1;
+  for(var i=0;i<rowClues.length;i++) if(rowClues[i].length > maxRowClueLen) maxRowClueLen = rowClues[i].length;
+
+  var clueW = Math.max(36, maxRowClueLen * 20);
+  var clueH = Math.max(36, maxClueLen * 20);
+  var availW = wrapWidth - clueW - 8;
+  var cellSize = Math.floor(availW / SIZE);
+  cellSize = Math.max(16, Math.min(38, cellSize));
+
+  var table = document.getElementById('nonoTable');
+  table.innerHTML = '';
+  table.style.gridTemplateColumns = clueW + 'px repeat(' + SIZE + ', ' + cellSize + 'px)';
+  table.style.gridTemplateRows = clueH + 'px repeat(' + SIZE + ', ' + cellSize + 'px)';
+
+  // Corner
+  var corner = document.createElement('div');
+  corner.className = 'clue-corner';
+  table.appendChild(corner);
+
+  // Column clues
+  for(var c=0;c<SIZE;c++){
+    var cc = document.createElement('div');
+    cc.className = 'col-clue';
+    for(var i=0;i<colClues[c].length;i++){
+      var sp = document.createElement('span');
+      sp.className = 'clue-item';
+      sp.textContent = colClues[c][i];
+      cc.appendChild(sp);
+    }
+    table.appendChild(cc);
+  }
+
+  // Rows
+  for(var r=0;r<SIZE;r++){
+    var rc = document.createElement('div');
+    rc.className = 'row-clue';
+    for(var i=0;i<rowClues[r].length;i++){
+      var sp2 = document.createElement('span');
+      sp2.className = 'clue-item';
+      sp2.textContent = rowClues[r][i];
+      rc.appendChild(sp2);
+    }
+    table.appendChild(rc);
+    for(var c=0;c<SIZE;c++){
+      var el = document.createElement('div');
+      el.className = 'cell';
+      if(grid[r][c] === 1) el.classList.add('filled');
+      else if(grid[r][c] === -1) el.classList.add('x');
+      if(selectedCell && selectedCell.r === r) el.classList.add('rowHighlight');
+      if(selectedCell && selectedCell.c === c) el.classList.add('colHighlight');
+      if(grid[r][c] === 1 && solution[r][c] === 1) el.classList.add('solved');
+      el.style.fontSize = Math.max(10, cellSize * 0.55) + 'px';
+      if(grid[r][c] === -1) el.textContent = '✕';
+      (function(r, c){ el.onclick = function(e){ onCellClick(r, c, e); }; })(r, c);
+      el.oncontextmenu = function(e){ e.preventDefault(); onCellRightClick(r, c); };
+      table.appendChild(el);
+    }
+  }
+}
+
+// ================= INPUT =================
+function onCellClick(r, c, e){
+  if(gameWon) return;
+  selectedCell = { r: r, c: c };
+  moveHistory.push({ grid: grid.map(function(row){ return row.slice(); }), score: score, mistakes: mistakes });
+  if(moveHistory.length > 100) moveHistory.shift();
+  if(xMode){
+    grid[r][c] = grid[r][c] === -1 ? 0 : -1;
+    soundClick();
+  } else {
+    if(grid[r][c] === 1){
+      grid[r][c] = 0;
+      score = Math.max(0, score - 5);
+    } else if(grid[r][c] === -1){
+      grid[r][c] = 1;
+    } else {
+      if(solution[r][c] === 1){
+        grid[r][c] = 1;
+        score += 10;
+        soundCorrect();
+      } else {
+        mistakes++;
+        score = Math.max(0, score - 20);
+        soundWrong();
+        grid[r][c] = 1;
+        if(mistakes >= maxMistakes){ gameOver(); return; }
+      }
+    }
+  }
+  document.getElementById('mistakes').textContent = mistakes + '/' + maxMistakes;
+  document.getElementById('score').textContent = score;
+  render();
+  checkWin();
+  saveGame();
+}
+
+function onCellRightClick(r, c){
+  if(gameWon) return;
+  selectedCell = { r: r, c: c };
+  moveHistory.push({ grid: grid.map(function(row){ return row.slice(); }), score: score, mistakes: mistakes });
+  if(grid[r][c] === -1) grid[r][c] = 0;
+  else grid[r][c] = -1;
+  soundClick();
+  render();
+  saveGame();
+}
+
+function toggleMode(){
+  xMode = !xMode;
+  document.getElementById('modeBtn').textContent = xMode ? '✖ X' : '✏️ Fill';
+  document.getElementById('modeBtn').classList.toggle('active', xMode);
+}
+
+function undo(){
+  if(moveHistory.length === 0 || gameWon) return;
+  var h = moveHistory.pop();
+  grid = h.grid; score = h.score; mistakes = h.mistakes;
+  document.getElementById('score').textContent = score;
+  document.getElementById('mistakes').textContent = mistakes + '/' + maxMistakes;
+  render(); soundClick(); saveGame();
+}
+
+function hint(){
+  if(gameWon) return;
+  // Smart hint: find a row or column with more filled cells, or a correct empty cell
+  var rowHint = -1, rowCount = -1;
+  for(var r=0;r<SIZE;r++){
+    var filled = 0, total = 0;
+    for(var c=0;c<SIZE;c++){
+      if(solution[r][c] === 1){ total++; if(grid[r][c] === 1) filled++; }
+    }
+    if(filled < total && filled > rowCount){ rowCount = filled; rowHint = r; }
+  }
+  if(rowHint >= 0){
+    for(var c=0;c<SIZE;c++){
+      if(solution[rowHint][c] === 1 && grid[rowHint][c] !== 1){
+        grid[rowHint][c] = 1;
+        score = Math.max(0, score - 15);
+        document.getElementById('score').textContent = score;
+        document.getElementById('msg').textContent = '💡 સૂચન: પંક્તિ ' + (rowHint+1) + ' માં ખાનું ભરો';
+        render();
+        var table = document.getElementById('nonoTable');
+        var index = 1 + SIZE + rowHint * (SIZE + 1) + 1 + c;
+        if(table.children[index]){
+          table.children[index].classList.add('hintFlash');
+          setTimeout(function(el){ el.classList.remove('hintFlash'); }, 900, table.children[index]);
+        }
+        soundCorrect();
+        checkWin(); saveGame(); return;
+      }
+    }
+  }
+  document.getElementById('msg').textContent = '✅ બધા સાચા ખાનાં ભરાઈ ગયા!';
+}
+
+function checkWin(){
+  for(var r=0;r<SIZE;r++)
+    for(var c=0;c<SIZE;c++){
+      if(solution[r][c] === 1 && grid[r][c] !== 1) return;
+      if(solution[r][c] === 0 && grid[r][c] === 1) return;
+    }
+  gameWon = true;
+  clearInterval(timerInt);
+  // Calculate stars
+  var stars = 1;
+  if(mistakes === 0 && timer < 60) stars = 3;
+  else if(mistakes <= 1) stars = 2;
+
+  // Save progress
+  var id = currentLevelId;
+  if(!progress.stars[id] || progress.stars[id] < stars) progress.stars[id] = stars;
+  if(progress.unlocked < id + 1 && id < PATTERNS.length) progress.unlocked = id + 1;
+  localStorage.setItem('br_ngmx_progress', JSON.stringify(progress));
+
+  soundWin();
+  document.getElementById('ovTitle').textContent = '🎉 ' + currentPattern.name + ' REVEALED!';
+  document.getElementById('ovText').innerHTML =
+    'સમય: <b>' + formatTime(timer) + '</b> • ભૂલો: <b>' + mistakes + '</b><br>સ્કોર: <b>' + score + '</b>';
+  document.getElementById('ovStars').textContent = '⭐'.repeat(stars);
+  document.getElementById('overlay').classList.add('show');
+  saveGame();
+}
+
+function gameOver(){
+  gameWon = true;
+  clearInterval(timerInt);
+  document.getElementById('ovTitle').textContent = '💀 ઘણી ભૂલો થઈ ગઈ!';
+  document.getElementById('ovText').innerHTML = 'ચિત્ર: <b>' + currentPattern.name + '</b><br>સ્કોર: <b>' + score + '</b>';
+  document.getElementById('ovStars').textContent = '';
+  document.getElementById('overlay').classList.add('show');
+  soundWrong();
+  saveGame();
+}
+
+function nextLevel(){
+  document.getElementById('overlay').classList.remove('show');
+  var next = currentLevelId + 1;
+  if(next > PATTERNS.length) next = 1;
+  startLevel(next);
+}
+
+function newGame(){
+  startLevel(currentLevelId);
+}
+
+// ================= SAVE / LOAD =================
+function saveGame(){
+  try{
+    localStorage.setItem('br_ngmx_save', JSON.stringify({
+      currentLevelId, SIZE, solution, grid, rowClues, colClues,
+      timer, mistakes, score, gameWon, dailyMode, patternName: currentPattern.name
+    }));
+  } catch(e){}
+}
+function loadGame(){
+  try{
+    var d = JSON.parse(localStorage.getItem('br_ngmx_save'));
+    if(!d || !d.grid) return false;
+    currentLevelId = d.currentLevelId;
+    SIZE = d.SIZE; solution = d.solution; grid = d.grid;
+    rowClues = d.rowClues; colClues = d.colClues;
+    timer = d.timer || 0; mistakes = d.mistakes || 0;
+    score = d.score || 0; gameWon = d.gameWon || false;
+    dailyMode = d.dailyMode || false;
+    currentPattern = { id: currentLevelId, size: SIZE, name: d.patternName || 'Puzzle', grid: solution };
+    return true;
+  } catch(e){ return false; }
+}
+
+// ================= LEVEL MAP =================
+function openMap(){
+  var container = document.getElementById('levelMap');
+  container.innerHTML = '';
+  for(var i=0;i<PATTERNS.length;i++){
+    var p = PATTERNS[i];
+    var unlocked = p.id <= progress.unlocked;
+    var stars = progress.stars[p.id] || 0;
+    var tile = document.createElement('div');
+    tile.className = 'level-tile' + (unlocked ? '' : ' locked') + (stars ? ' done' : '');
+    tile.innerHTML =
+      '<div class="num">' + p.id + '</div>' +
+      '<div class="pic-name">' + p.name + '</div>' +
+      '<div class="stars">' + '⭐'.repeat(stars) + '</div>';
+    (function(id, unlocked){
+      tile.onclick = function(){
+        if(!unlocked) return;
+        document.getElementById('mapModal').classList.remove('show');
+        startLevel(id);
+      };
+    })(p.id, unlocked);
+    container.appendChild(tile);
+  }
+  document.getElementById('mapModal').classList.add('show');
+}
+
+// ================= UI BINDINGS =================
+document.getElementById('mapBtn').onclick = openMap;
+document.getElementById('guideBtn').onclick = function(){ document.getElementById('guideModal').classList.add('show'); };
+document.getElementById('dailyBtn').onclick = function(){
+  var today = new Date().toISOString().slice(0,10);
+  if(localStorage.getItem('br_ngmx_daily') === today){
+    showToast('📅 આજની ડેઇલી પહેલેથી રમાઈ ગઈ છે!'); return;
+  }
+  localStorage.setItem('br_ngmx_daily', today);
+  var seed = parseInt(today.replace(/-/g,''), 10);
+  var idx = seed % PATTERNS.length;
+  startLevel(PATTERNS[idx].id);
+};
+document.getElementById('themeBtn').onclick = function(){
+  document.body.classList.toggle('light');
+  localStorage.setItem('br_ngmx_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  this.textContent = document.body.classList.contains('light') ? '🌙 Theme' : '☀️ Theme';
+};
+document.getElementById('soundBtn').onclick = function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? '🔊 Sound' : '🔇 Sound';
+};
+
+// ================= KEYBOARD =================
+window.addEventListener('keydown', function(e){
+  if(gameWon) return;
+  if(e.key === 'z' && (e.ctrlKey || e.metaKey)) undo();
+  else if(e.key === 'x' || e.key === 'X') toggleMode();
+  else if(e.key === 'h' || e.key === 'H') hint();
+  else if(e.key === 'ArrowUp' && selectedCell){ selectedCell = { r: Math.max(0, selectedCell.r-1), c: selectedCell.c }; render(); }
+  else if(e.key === 'ArrowDown' && selectedCell){ selectedCell = { r: Math.min(SIZE-1, selectedCell.r+1), c: selectedCell.c }; render(); }
+  else if(e.key === 'ArrowLeft' && selectedCell){ selectedCell = { r: selectedCell.r, c: Math.max(0, selectedCell.c-1) }; render(); }
+  else if(e.key === 'ArrowRight' && selectedCell){ selectedCell = { r: selectedCell.r, c: Math.min(SIZE-1, selectedCell.c+1) }; render(); }
+  else if(e.key === ' ' && selectedCell){ onCellClick(selectedCell.r, selectedCell.c); e.preventDefault(); }
+});
+
+window.addEventListener('resize', function(){ render(); });
+
+// ================= BOOT =================
+if(localStorage.getItem('br_ngmx_theme') === 'light'){
+  document.body.classList.add('light');
+  document.getElementById('themeBtn').textContent = '🌙 Theme';
+}
+if(!loadGame()) startLevel(1);
+else {
+  document.getElementById('levelNum').textContent = currentLevelId;
+  document.getElementById('mistakes').textContent = mistakes + '/' + maxMistakes;
+  document.getElementById('score').textContent = score;
+  updateTimerDisplay();
+  render();
+  if(!gameWon) startTimer();
+  else {
+    document.getElementById('ovTitle').textContent = '🎉 ' + currentPattern.name + ' REVEALED!';
+    document.getElementById('ovText').innerHTML = 'સમય: <b>' + formatTime(timer) + '</b> • ભૂલો: <b>' + mistakes + '</b><br>સ્કોર: <b>' + score + '</b>';
+    document.getElementById('overlay').classList.add('show');
+  }
+}
+</script>
+</body>
+</html>

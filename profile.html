@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrainRush - Profile</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #333; }
+        .profile-card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; max-width: 400px; width: 100%; margin-top: 50px; }
+        h1 { color: #1a73e8; margin-bottom: 20px; }
+        input { width: 90%; padding: 12px; margin-bottom: 20px; border: 2px solid #dadce0; border-radius: 8px; font-size: 16px; text-align: center; }
+        button { background: #1a73e8; color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: bold; border-radius: 25px; cursor: pointer; width: 100%; transition: 0.3s; }
+        button:hover { background: #1557b0; }
+        .back-btn { display: inline-block; margin-top: 20px; text-decoration: none; color: #1a73e8; font-weight: bold; }
+        #message { color: #2ecc71; font-weight: bold; margin-top: 15px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="profile-card">
+        <h1>👤 User Profile</h1>
+        <p>તમારું નામ દાખલ કરો:</p>
+        
+        <input type="text" id="username-input" placeholder="તમારું નામ..." />
+        
+        <button onclick="saveProfile()">Save Profile</button>
+        
+        <div id="message">✅ પ્રોફાઇલ સેવ થઈ ગઈ!</div>
+
+        <a href="grammar.html" class="back-btn">⬅ Back to Menu</a>
+    </div>
+
+    <script>
+        // પેજ લોડ થાય ત્યારે જૂનું નામ બતાવો
+        window.onload = function() {
+            let savedName = "";
+            try {
+                savedName = localStorage.getItem('brainrush_username') || "";
+            } catch(e) {}
+            
+            if(savedName) {
+                document.getElementById('username-input').value = savedName;
+            }
+        };
+
+        function saveProfile() {
+            const name = document.getElementById('username-input').value;
+            if(name.trim() === "") {
+                alert("કૃપા કરીને તમારું નામ દાખલ કરો.");
+                return;
+            }
+
+            try {
+                localStorage.setItem('brainrush_username', name);
+                document.getElementById('message').style.display = "block";
+                setTimeout(() => { document.getElementById('message').style.display = "none"; }, 3000);
+            } catch(e) {
+                alert("બ્રાઉઝર સિક્યોરિટી ને કારણે નામ સેવ ન થઈ શક્યું. કૃપા કરીને સર્વર પર ટેસ્ટ કરો.");
+            }
+        }
+    </script>
+</body>
+</html>

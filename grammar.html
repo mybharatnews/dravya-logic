@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BrainRush — Grammar Pro</title>
+<style>
+:root{
+  --bg:#071321;--panel:#102338;--line:#29465d;--text:#eaf5ff;--muted:#91aabd;
+  --accent:#19d3e6;--gold:#ffc94a;--green:#35d49a;--red:#ff667a;--purple:#a78bfa;
+}
+body.light{--bg:#e8f1f7;--panel:#ffffff;--line:#c3d3df;--text:#12283a;--muted:#587184;}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(circle at 15% 0%,#153d50 0,var(--bg) 50%,#03080e 100%);
+  color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;padding:14px 10px 30px;transition:background .3s;
+}
+body.light{background:radial-gradient(circle at 15% 0%,#d2edf5 0,var(--bg) 55%,#cbd9e4 100%)}
+
+h1{font-size:24px;font-weight:900;letter-spacing:1.5px;color:var(--gold);
+  text-shadow:0 0 18px rgba(255,201,74,.6);text-align:center}
+.sub{font-size:12px;color:var(--muted);margin-bottom:14px;text-align:center}
+
+.mode-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.mode-tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  border-radius:20px;padding:8px 18px;font-size:12px;font-weight:800;cursor:pointer;transition:.15s;}
+.mode-tab.active{background:linear-gradient(135deg,var(--gold),#e67e22);color:#1a1200;border-color:transparent}
+
+.game-box{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.6);}
+
+.top-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.stat{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;
+  padding:7px 4px;text-align:center}
+.stat small{display:block;font-size:9px;color:var(--muted);font-weight:700}
+.stat b{font-size:15px;font-variant-numeric:tabular-nums}
+.stat.q b{color:var(--accent)}
+.stat.s b{color:var(--green)}
+.stat.l b{color:var(--red)}
+.stat.st b{color:var(--gold)}
+
+.question{font-size:16px;font-weight:700;line-height:1.6;margin-bottom:14px;
+  text-align:center;color:var(--text);padding:12px;background:rgba(255,255,255,.04);
+  border-radius:10px;min-height:70px;display:flex;align-items:center;justify-content:center}
+
+.options{display:grid;gap:8px;margin-bottom:12px}
+.option{padding:13px 16px;border:2px solid var(--line);border-radius:10px;
+  background:rgba(255,255,255,.04);color:var(--text);font-size:14px;font-weight:700;
+  cursor:pointer;transition:.15s;text-align:left;}
+.option:hover{background:rgba(255,255,255,.1);border-color:var(--accent)}
+.option.correct{border-color:var(--green);background:rgba(53,212,154,.2);color:var(--green)}
+.option.wrong{border-color:var(--red);background:rgba(255,102,122,.2);color:var(--red)}
+.option.disabled{pointer-events:none;opacity:.6}
+
+/* Sentence Builder */
+.words-pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;justify-content:center}
+.word{padding:10px 16px;border:2px solid var(--accent);border-radius:8px;
+  background:rgba(25,211,230,.15);color:var(--text);font-size:14px;font-weight:800;
+  cursor:pointer;transition:.15s;}
+.word:hover{background:rgba(25,211,230,.3);transform:translateY(-2px)}
+.word.used{opacity:.3;pointer-events:none;text-decoration:line-through}
+.sentence-area{min-height:60px;border:2px dashed var(--line);border-radius:10px;
+  padding:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  background:rgba(255,255,255,.03);justify-content:center;}
+.sentence-word{padding:6px 12px;border-radius:6px;background:var(--green);color:#001b10;
+  font-weight:800;font-size:13px;cursor:pointer;}
+.sentence-word:hover{background:var(--red);color:#fff}
+
+.msg{margin-top:10px;font-size:13px;font-weight:700;text-align:center;min-height:20px}
+.msg.ok{color:var(--green)}
+.msg.err{color:var(--red)}
+
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.btn{padding:11px;border:none;border-radius:9px;font-weight:800;font-size:12px;
+  cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--text);transition:.15s;}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn.primary{background:linear-gradient(135deg,var(--green),#22a877);color:#001b10;border-color:transparent}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#e69c2e);color:#1a1200;border-color:transparent}
+.btn.accent{background:linear-gradient(135deg,var(--accent),#0d8ea3);color:#00141b;border-color:transparent}
+
+.overlay{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;background:rgba(5,15,25,.94);z-index:50;text-align:center;padding:20px}
+.overlay.show{display:flex}
+.overlay h2{font-size:26px;color:var(--gold)}
+.overlay p{font-size:14px;color:#cfe3ef}
+
+@media(max-width:480px){
+  h1{font-size:19px}
+  .stat b{font-size:13px}
+  .question{font-size:14px}
+  .option{font-size:13px;padding:11px}
+  .btn{font-size:11px;padding:9px}
+}
+</style>
+</head>
+<body>
+
+<h1>📖 GRAMMAR PRO</h1>
+<div class="sub">વ્યાકરણ શીખો • 3 મોડ • ગુજરાતી ભાષામાં</div>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" data-mode="quiz">📝 Quiz</button>
+  <button class="mode-tab" data-mode="sentence">🧩 Sentence Builder</button>
+  <button class="mode-tab" data-mode="error">🔍 Error Finder</button>
+</div>
+
+<div class="game-box">
+  <div class="top-bar">
+    <div class="stat q"><small>❓ પ્રશ્ન</small><b id="qNum">1/10</b></div>
+    <div class="stat s"><small>⭐ સ્કોર</small><b id="score">0</b></div>
+    <div class="stat l"><small>❤️ લાઇફ</small><b id="lives">3</b></div>
+    <div class="stat st"><small>🔥 સ્ટ્રીક</small><b id="streak">0</b></div>
+  </div>
+  <div class="question" id="question">પ્રશ્ન લોડ થાય છે...</div>
+  <div id="optionsArea"></div>
+  <div id="sentenceArea" style="display:none"></div>
+  <div class="msg" id="msg"></div>
+  <div class="controls">
+    <button class="btn accent" id="nextBtn" style="display:none">આગળ →</button>
+    <button class="btn gold" id="hintBtn">💡 હિન્ટ</button>
+    <button class="btn primary" id="newGameBtn">🔄 નવી ગેમ</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <h2 id="ovTitle">🎉 શાબાશ!</h2>
+  <p id="ovText"></p>
+  <button class="btn primary" onclick="startMode(currentMode)">ફરી રમો</button>
+</div>
+
+<script>
+// ================= DATA =================
+var QUIZ_DATA = [
+  {q:'નીચેમાંથી કયો શબ્દ સંજ્ઞા (Noun) છે?', options:['સુંદર','દોડવું','બાળક','ઝડપથી'], answer:2, hint:'સંજ્ઞા એ વ્યક્તિ, વસ્તુ કે સ્થળનું નામ હોય.'},
+  {q:'"રામ દોડે છે" — આ વાક્યમાં ક્રિયાપદ કયું છે?', options:['રામ','દોડે','છે','કોઈ નહીં'], answer:1, hint:'ક્રિયાપદ એ કામ દર્શાવે.'},
+  {q:'નીચેમાંથી કયો વિશેષણ (Adjective) છે?', options:['ઘર','પુસ્તક','સુંદર','લખવું'], answer:2, hint:'વિશેષણ નામની ગુણવત્તા બતાવે.'},
+  {q:'"તેણે પુસ્તક વાંચ્યું" — કર્તા કોણ છે?', options:['પુસ્તક','તેણે','વાંચ્યું','કોઈ નહીં'], answer:1, hint:'કર્તા એ કામ કરનાર.'},
+  {q:'નીચેમાંથી કયું સર્વનામ (Pronoun) છે?', options:['રમેશ','તે','ઘર','સારું'], answer:1, hint:'સર્વનામ નામની જગ્યાએ વપરાય.'},
+  {q:'"સુંદર છોકરી" — અહીં "સુંદર" શું છે?', options:['સંજ્ઞા','ક્રિયાપદ','વિશેષણ','સર્વનામ'], answer:2, hint:'છોકરીની ગુણવત્તા બતાવે છે.'},
+  {q:'નીચેમાંથી કયું વિરુદ્ધાર્થી શબ્દ જોડકું છે?', options:['સારું - સરસ','ઊંચું - નીચું','મોટું - વિશાળ','ઝડપી - તેજ'], answer:1, hint:'વિરુદ્ધાર્થી એ વિરુદ્ધ અર્થવાળા શબ્દો.'},
+  {q:'"હું શાળાએ જાઉં છું" — આમાં "શાળાએ" શું છે?', options:['કર્તા','કર્મ','અધિકરણ','ક્રિયાપદ'], answer:2, hint:'અધિકરણ સ્થળ બતાવે.'},
+  {q:'નીચેમાંથી કયો શબ્દ બહુવચન છે?', options:['બાળક','બાળકો','બાળકી','બાળકનું'], answer:1, hint:'બહુવચન એકથી વધુ બતાવે.'},
+  {q:'"તે ખૂબ જ ઝડપથી દોડ્યો" — "ઝડપથી" શું છે?', options:['સંજ્ઞા','ક્રિયાવિશેષણ','વિશેષણ','સર્વનામ'], answer:1, hint:'ક્રિયાવિશેષણ ક્રિયાની રીત બતાવે.'},
+  {q:'નીચેમાંથી કયું સમાનાર્થી શબ્દ જોડકું છે?', options:['સારું - ખરાબ','મોટું - વિશાળ','ઊંચું - નીચું','આવવું - જવું'], answer:1, hint:'સમાનાર્થી એ સરખા અર્થવાળા શબ્દો.'},
+  {q:'"માતા રસોડામાં રસોઈ બનાવે છે" — ક્રિયાપદ કયું?', options:['માતા','રસોડામાં','રસોઈ','બનાવે'], answer:3, hint:'કામ દર્શાવે તે ક્રિયાપદ.'},
+  {q:'નીચેમાંથી કયો શબ્દ એકવચન છે?', options:['છોકરાઓ','પુસ્તકો','ઘર','વૃક્ષો'], answer:2, hint:'એક જ વસ્તુ બતાવે.'},
+  {q:'"તેણી ગાય છે" — "તેણી" શું છે?', options:['સંજ્ઞા','સર્વનામ','વિશેષણ','ક્રિયાપદ'], answer:1, hint:'નામની જગ્યાએ વપરાય.'},
+  {q:'નીચેમાંથી કયું વાક્ય પ્રશ્નાર્થ છે?', options:['તું જા.','તું ક્યાં જાય છે?','તું જા!','તું જાય છે.'], answer:1, hint:'પ્રશ્ન પૂછે તે પ્રશ્નાર્થ.'}
+];
+
+var SENTENCE_DATA = [
+  {words:['રામ','શાળાએ','જાય','છે'], answer:['રામ','શાળાએ','જાય','છે']},
+  {words:['સીતા','ગીત','ગાય','છે'], answer:['સીતા','ગીત','ગાય','છે']},
+  {words:['બાળકો','રમે','છે','બગીચામાં'], answer:['બાળકો','બગીચામાં','રમે','છે']},
+  {words:['માતા','રસોઈ','બનાવે','છે'], answer:['માતા','રસોઈ','બનાવે','છે']},
+  {words:['પિતા','ઓફિસે','જાય','છે'], answer:['પિતા','ઓફિસે','જાય','છે']},
+  {words:['હું','પુસ્તક','વાંચું','છું'], answer:['હું','પુસ્તક','વાંચું','છું']},
+  {words:['તેણે','પત્ર','લખ્યો','હતો'], answer:['તેણે','પત્ર','લખ્યો','હતો']},
+  {words:['વૃક્ષ','પર','પક્ષી','બેઠું','છે'], answer:['વૃક્ષ','પર','પક્ષી','બેઠું','છે']}
+];
+
+var ERROR_DATA = [
+  {sentence:'હું શાળાએ જાઉં છુ.', error:'છુ', correct:'છું', hint:'માત્રા ચૂક થઈ છે.'},
+  {sentence:'તેણે પુસ્તક વાંચ્યો છે.', error:'વાંચ્યો', correct:'વાંચ્યું', hint:'પુસ્તક નપુંસક લિંગ છે.'},
+  {sentence:'બાળકો રમે છે બગીચામાં.', error:'રમે છે', correct:'બગીચામાં રમે છે', hint:'વાક્યનો ક્રમ યોગ્ય કરો.'},
+  {sentence:'માતા રસોઈ બનાવે છે.', error:'બનાવે', correct:'બનાવે', hint:'આ વાક્ય યોગ્ય છે.'},
+  {sentence:'મારા ઘર સુંદર છે.', error:'મારા', correct:'મારું', hint:'ઘર નપુંસક લિંગ છે.'},
+  {sentence:'સીતા ગીત ગાય છે.', error:'ગાય', correct:'ગાય', hint:'આ વાક્ય યોગ્ય છે.'}
+];
+
+// ================= STATE =================
+var currentMode = 'quiz';
+var currentQ = 0;
+var score = 0;
+var lives = 3;
+var streak = 0;
+var qNum = 0;
+var totalQ = 10;
+var currentQuestion = null;
+var answered = false;
+var sentenceWords = [];
+var sentenceAnswer = [];
+var gameOver = false;
+
+var audioCtx = null;
+function beep(freq, dur, type){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.05;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function soundCorrect(){ beep(660, .1); setTimeout(function(){ beep(880, .12); }, 100); }
+function soundWrong(){ beep(200, .2, 'sawtooth'); }
+function soundWin(){ beep(523,.1); setTimeout(function(){ beep(659,.1); },110); setTimeout(function(){ beep(784,.25); },220); }
+
+// ================= QUIZ MODE =================
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+function startMode(mode){
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(function(t){ t.classList.toggle('active', t.dataset.mode === mode); });
+  score = 0; lives = 3; streak = 0; qNum = 0; gameOver = false;
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('msg').textContent = '';
+  document.getElementById('msg').className = 'msg';
+  document.getElementById('sentenceArea').style.display = 'none';
+  document.getElementById('optionsArea').style.display = 'block';
+  document.getElementById('nextBtn').style.display = 'none';
+  if(mode === 'quiz'){
+    totalQ = 10;
+    startQuiz();
+  } else if(mode === 'sentence'){
+    totalQ = 5;
+    startSentence();
+  } else {
+    totalQ = 5;
+    startError();
+  }
+  updateStats();
+}
+
+function updateStats(){
+  document.getElementById('qNum').textContent = (qNum) + '/' + totalQ;
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = '❤️'.repeat(lives) || '0';
+  document.getElementById('streak').textContent = streak;
+}
+
+// ================= QUIZ =================
+function startQuiz(){
+  var q = QUIZ_DATA[Math.floor(Math.random() * QUIZ_DATA.length)];
+  currentQuestion = q;
+  qNum++;
+  answered = false;
+  document.getElementById('question').textContent = q.q;
+  var opts = document.getElementById('optionsArea');
+  opts.innerHTML = '';
+  q.options.forEach(function(opt, idx){
+    var btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = function(){ answerQuiz(idx, btn); };
+    opts.appendChild(btn);
+  });
+  updateStats();
+}
+
+function answerQuiz(idx, btn){
+  if(answered || gameOver) return;
+  answered = true;
+  var q = currentQuestion;
+  var opts = document.querySelectorAll('.option');
+  opts.forEach(function(o){ o.classList.add('disabled'); });
+  if(idx === q.answer){
+    btn.classList.add('correct');
+    score += 10 + streak * 2;
+    streak++;
+    soundCorrect();
+    document.getElementById('msg').textContent = '✅ સાચું જવાબ!';
+    document.getElementById('msg').className = 'msg ok';
+  } else {
+    btn.classList.add('wrong');
+    opts[q.answer].classList.add('correct');
+    lives--;
+    streak = 0;
+    soundWrong();
+    document.getElementById('msg').textContent = '❌ ખોટું! સાચો જવાબ: ' + q.options[q.answer];
+    document.getElementById('msg').className = 'msg err';
+  }
+  updateStats();
+  if(lives <= 0){ endGame('તમારી લાઇફ ખતમ!'); return; }
+  if(qNum >= totalQ){ endGame('તમે 10 પ્રશ્નો પૂરા કર્યા!'); return; }
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+document.getElementById('nextBtn').onclick = function(){
+  this.style.display = 'none';
+  if(currentMode === 'quiz') startQuiz();
+};
+
+// ================= SENTENCE BUILDER =================
+var currentSentence = null;
+function startSentence(){
+  var s = SENTENCE_DATA[Math.floor(Math.random() * SENTENCE_DATA.length)];
+  currentSentence = s;
+  qNum++;
+  sentenceWords = shuffle(s.words.slice());
+  sentenceAnswer = [];
+  document.getElementById('question').textContent = 'શબ્દોને યોગ્ય ક્રમમાં ગોઠવો:';
+  document.getElementById('optionsArea').style.display = 'none';
+  document.getElementById('sentenceArea').style.display = 'block';
+  renderSentence();
+  updateStats();
+}
+
+function renderSentence(){
+  var area = document.getElementById('sentenceArea');
+  area.innerHTML = '';
+  var pool = document.createElement('div');
+  pool.className = 'words-pool';
+  sentenceWords.forEach(function(w, i){
+    var el = document.createElement('button');
+    el.className = 'word' + (sentenceAnswer.indexOf(w) !== -1 ? ' used' : '');
+    el.textContent = w;
+    el.onclick = function(){ if(sentenceAnswer.indexOf(w) === -1){ sentenceAnswer.push(w); renderSentence(); } };
+    pool.appendChild(el);
+  });
+  area.appendChild(pool);
+  var sa = document.createElement('div');
+  sa.className = 'sentence-area';
+  sentenceAnswer.forEach(function(w, i){
+    var el = document.createElement('span');
+    el.className = 'sentence-word';
+    el.textContent = w;
+    el.onclick = function(){ sentenceAnswer.splice(i, 1); renderSentence(); };
+    sa.appendChild(el);
+  });
+  if(sentenceAnswer.length === 0){
+    sa.innerHTML = '<span style="color:var(--muted);font-size:13px">શબ્દો પર ક્લિક કરીને વાક્ય બનાવો...</span>';
+  }
+  area.appendChild(sa);
+  if(sentenceAnswer.length === currentSentence.words.length){
+    checkSentence();
+  }
+}
+
+function checkSentence(){
+  var correct = sentenceAnswer.join(' ') === currentSentence.answer.join(' ');
+  if(correct){
+    score += 20; streak++;
+    soundCorrect();
+    document.getElementById('msg').textContent = '✅ સાચું વાક્ય!';
+    document.getElementById('msg').className = 'msg ok';
+    if(qNum >= totalQ){ endGame('તમે બધાં વાક્યો પૂરાં કર્યાં!'); return; }
+    setTimeout(function(){ startSentence(); }, 1200);
+  } else {
+    lives--; streak = 0;
+    soundWrong();
+    document.getElementById('msg').textContent = '❌ ખોટો ક્રમ! ફરી પ્રયાસ કરો.';
+    document.getElementById('msg').className = 'msg err';
+    sentenceAnswer = [];
+    renderSentence();
+    if(lives <= 0){ endGame('તમારી લાઇફ ખતમ!'); return; }
+  }
+  updateStats();
+}
+
+// ================= ERROR FINDER =================
+function startError(){
+  var e = ERROR_DATA[Math.floor(Math.random() * ERROR_DATA.length)];
+  currentQuestion = e;
+  qNum++;
+  answered = false;
+  document.getElementById('question').textContent = 'આ વાક્યમાં શું ખોટું છે?';
+  var opts = document.getElementById('optionsArea');
+  opts.innerHTML = '';
+  opts.style.display = 'block';
+  var wrongOptions = [e.error, 'આ વાક્ય યોગ્ય છે', e.correct];
+  wrongOptions = shuffle(wrongOptions);
+  wrongOptions.forEach(function(opt){
+    var btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = 'વાક્ય: "' + e.sentence + '" → ' + opt;
+    btn.onclick = function(){
+      if(answered) return;
+      answered = true;
+      if(opt === e.error){
+        btn.classList.add('correct');
+        score += 15; streak++;
+        soundCorrect();
+        document.getElementById('msg').textContent = '✅ સાચું! ભૂલ: "' + e.error + '"';
+        document.getElementById('msg').className = 'msg ok';
+      } else {
+        btn.classList.add('wrong');
+        lives--; streak = 0;
+        soundWrong();
+        document.getElementById('msg').textContent = '❌ ખોટું! સાચી ભૂલ: "' + e.error + '"';
+        document.getElementById('msg').className = 'msg err';
+      }
+      updateStats();
+      if(lives <= 0){ endGame('તમારી લાઇફ ખતમ!'); return; }
+      document.getElementById('nextBtn').style.display = 'block';
+    };
+    opts.appendChild(btn);
+  });
+  updateStats();
+}
+
+// ================= END GAME =================
+function endGame(reason){
+  gameOver = true;
+  soundWin();
+  document.getElementById('ovTitle').textContent = '🏆 ગેમ પૂરી!';
+  document.getElementById('ovText').innerHTML = reason + '<br><br>⭐ સ્કોર: <b>' + score + '</b>';
+  document.getElementById('overlay').classList.add('show');
+}
+
+// ================= HINT =================
+document.getElementById('hintBtn').onclick = function(){
+  if(currentMode === 'quiz' && currentQuestion && currentQuestion.hint){
+    document.getElementById('msg').textContent = '💡 ' + currentQuestion.hint;
+    document.getElementById('msg').className = 'msg';
+  } else if(currentMode === 'error' && currentQuestion && currentQuestion.hint){
+    document.getElementById('msg').textContent = '💡 ' + currentQuestion.hint;
+    document.getElementById('msg').className = 'msg';
+  } else {
+    document.getElementById('msg').textContent = '💡 આ મોડમાં હિન્ટ ઉપલબ્ધ નથી.';
+    document.getElementById('msg').className = 'msg';
+  }
+};
+
+document.getElementById('newGameBtn').onclick = function(){ startMode(currentMode); };
+
+document.querySelectorAll('.mode-tab').forEach(function(tab){
+  tab.onclick = function(){ startMode(tab.dataset.mode); };
+});
+
+// Boot
+startMode('quiz');
+</script>
+</body>
+</html>

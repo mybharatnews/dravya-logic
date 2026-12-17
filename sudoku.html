@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#081522">
+<title>BrainRush — Pro Sudoku</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#071321;--panel:#102338;--panel2:#142d43;--line:#29465d;--text:#eaf5ff;--muted:#91aabd;--accent:#19d3e6;--gold:#ffc94a;--green:#35d49a;--red:#ff667a;--cell:#0c1e30;--peer:#14364c;--same:#59491b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:18px 12px 30px;background:radial-gradient(circle at 15% 0%,#153d50 0,var(--bg) 48%,#03080e 100%);color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;display:flex;align-items:center;flex-direction:column}
+button{font:inherit;cursor:pointer;touch-action:manipulation}.app{width:min(100%,540px)}header{text-align:center;margin-bottom:15px}.logo{font-size:clamp(23px,5vw,32px);font-weight:950;letter-spacing:1.5px;color:var(--gold);text-shadow:0 0 22px #ffc94a66}.tag{font-size:12px;color:var(--muted);margin-top:3px}
+.panel{background:linear-gradient(145deg,#ffffff0c,#00000018);border:1px solid #ffffff18;border-radius:15px;padding:10px;margin-bottom:10px;box-shadow:0 10px 28px #0003}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.stat{background:#ffffff09;border:1px solid #ffffff12;border-radius:10px;text-align:center;padding:8px 3px}.stat small{display:block;color:var(--muted);font-size:10px}.stat b{font-size:17px;font-variant-numeric:tabular-nums}.stat.timer b{color:var(--accent)}.stat.mistakes b{color:var(--red)}.stat.score b{color:var(--green)}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.toolbar button,.action{border:1px solid #ffffff20;background:#ffffff0c;color:var(--text);border-radius:9px;padding:8px 11px;font-size:12px;font-weight:750}.toolbar button.active,.action.primary{background:linear-gradient(135deg,var(--accent),#168ba7);color:#00141b;border-color:transparent}.toolbar button.gold{color:var(--gold)}.difficulty{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.difficulty button{padding:9px 2px;border-radius:9px;border:1px solid #ffffff20;background:#ffffff08;color:var(--muted);font-size:11px;font-weight:800}.difficulty button.active{background:linear-gradient(135deg,var(--gold),#f28c35);color:#1a1200;border:0}
+.board-shell{position:relative;padding:6px;border-radius:16px;background:linear-gradient(135deg,#ffc94a,#19d3e6 45%,#4268d9);box-shadow:0 12px 35px #0008}.board{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;background:var(--cell);border-radius:10px;overflow:hidden;border:1px solid #ffffff20}.cell{min-width:0;position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid #ffffff14;border-bottom:1px solid #ffffff14;color:#b8e5ff;font-weight:800;font-size:clamp(15px,4.2vw,24px);cursor:pointer}.cell:nth-child(3n){border-right:2px solid #ffc94a99}.cell:nth-child(9n){border-right:0}.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #ffc94a99}.cell.given{color:var(--gold);background:#ffc94a0b}.cell.user{color:var(--green)}.cell.peer{background:var(--peer)}.cell.same{background:var(--same);color:#ffe38b}.cell.selected{background:#0bbbdc55!important;box-shadow:inset 0 0 0 2px var(--accent);z-index:1}.cell.conflict{background:#ff526044;color:#ff9aa7}.cell.hinted{animation:hint .7s}@keyframes hint{50%{background:#35d49a88;transform:scale(.94)}}.notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(7px,1.6vw,10px);color:#91b9d1;pointer-events:none}.notes span{display:flex;align-items:center;justify-content:center;opacity:0}.notes span.on{opacity:1}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.controls button{min-height:42px}.numpad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:9px}.num{border:1px solid #ffffff20;background:#ffffff0d;color:var(--text);border-radius:9px;padding:12px 0;font-size:clamp(15px,4vw,20px);font-weight:900}.num:active,.action:active{transform:scale(.96)}.num.done{opacity:.35}.bottomrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}.message{min-height:19px;text-align:center;color:var(--accent);font-size:12px;font-weight:700;margin-top:8px}.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:10px;background:#04101aeb;border-radius:12px;z-index:5;padding:20px}.overlay.show{display:flex}.overlay h2{margin:0;color:var(--green);font-size:27px}.overlay p{margin:0;color:#d6e7f3;font-size:13px}.overlay button{border:0;border-radius:10px;padding:10px 20px;background:var(--green);font-weight:900}.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal.show{display:flex}.modalbox{width:min(100%,390px);background:#102338;border:1px solid #ffffff2b;border-radius:16px;padding:20px}.modalbox h3{margin:0 0 12px;color:var(--gold)}.modalbox p{font-size:13px;color:#c3d6e4;line-height:1.6}.modalbox button{margin-top:8px}.light{--bg:#e8f1f7;--panel:#fff;--panel2:#edf5fa;--line:#c3d3df;--text:#12283a;--muted:#587184;--cell:#f5f9fc;--peer:#d8edf6;--same:#fff0b8} .light{background:radial-gradient(circle at 15% 0%,#d2edf5 0,var(--bg) 55%,#cbd9e4 100%)}.light .panel{background:#ffffffc9;border-color:#8caabd55}.light .toolbar button,.light .action,.light .difficulty button,.light .num{color:#193348;background:#ffffffaa;border-color:#9bb1c2}.light .difficulty button.active{background:linear-gradient(135deg,#ffc94a,#f28c35)}.light .cell{border-color:#a9bdca}.light .cell.given{color:#986600}.light .cell.user{color:#07885b}
+@media(max-width:390px){body{padding:10px 7px}.panel{padding:8px}.stat{padding:6px 1px}.stat b{font-size:15px}.controls{gap:5px}.controls button{font-size:10px;padding:7px 2px}.numpad{gap:3px}.num{padding:10px 0}.toolbar button{padding:7px 8px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">🧩 BRAINRUSH PRO</div><div class="tag">Smart Sudoku • Daily Challenge • Save & Resume</div></header>
+<section class="panel stats">
+ <div class="stat timer"><small>⏱ TIME</small><b id="timer">00:00</b></div>
+ <div class="stat mistakes"><small>❌ MISTAKES</small><b id="mistakes">0/3</b></div>
+ <div class="stat score"><small>⭐ SCORE</small><b id="score">0</b></div>
+ <div class="stat"><small>🏆 BEST</small><b id="best">0</b></div>
+</section>
+<section class="panel">
+ <div class="difficulty" id="difficulty">
+  <button data-diff="easy" class="active">EASY</button><button data-diff="medium">MEDIUM</button><button data-diff="hard">HARD</button><button data-diff="expert">EXPERT</button><button data-diff="master">MASTER</button>
+ </div>
+ <div class="toolbar" style="margin-top:9px">
+  <button class="gold" id="dailyBtn">📅 Daily Challenge</button><button id="pauseBtn">⏸ Pause</button><button id="restartBtn">↻ Restart</button><button id="themeBtn">☀️ Theme</button><button id="soundBtn" class="active">🔊 Sound</button>
+ </div>
+</section>
+
+<section class="panel" id="multiPanel">
+ <div style="font-weight:900;color:var(--gold);margin-bottom:8px">🌐 ONLINE MULTIPLAYER — 2 PLAYER RACE</div>
+ <div class="toolbar">
+  <button class="action primary" id="createRoomBtn">＋ Create Room</button>
+  <input id="roomCodeInput" maxlength="12" placeholder="Enter room code" style="min-width:0;flex:1;width:120px;background:#ffffff12;border:1px solid #ffffff30;border-radius:9px;padding:8px;color:var(--text);font:inherit">
+  <button class="action" id="joinRoomBtn">Join Room</button>
+ </div>
+ <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--muted)">
+  <span id="onlineStatus">● Offline</span><span id="myRoomCode">Room: —</span>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px">
+  <div style="background:#ffffff0c;border-radius:9px;padding:8px;font-size:12px">You: <b id="myProgress">0/81</b></div>
+  <div style="background:#ffffff0c;border-radius:9px;padding:8px;font-size:12px">Friend: <b id="friendProgress">Waiting…</b></div>
+ </div>
+ <div class="message" id="multiMessage">Create a room or enter your friend's room code.</div>
+</section>
+
+<section class="board-shell">
+ <div class="board" id="board" role="grid" aria-label="Sudoku board"></div>
+ <div class="overlay" id="pauseOverlay"><h2>⏸ PAUSED</h2><p>Your game is safe. Take your time!</p><button id="resumeBtn">Resume Game</button></div>
+ <div class="overlay" id="winOverlay"><h2>🎉 YOU WIN!</h2><p id="winStats"></p><button id="againBtn">Play Again</button></div>
+ <div class="overlay" id="overOverlay"><h2 style="color:var(--red)">Game Over</h2><p>Too many mistakes. Try again!</p><button id="retryBtn">Retry Level</button></div>
+</section>
+<section class="panel" style="margin-top:10px">
+ <div class="controls">
+  <button class="action" id="notesBtn">✏️ Notes</button><button class="action" id="undoBtn">↶ Undo</button><button class="action" id="redoBtn">↷ Redo</button><button class="action" id="hintBtn">💡 Hint</button>
+ </div>
+ <div class="numpad" id="numpad"></div>
+ <div class="bottomrow"><button class="action" id="eraseBtn">⌫ Erase</button><button class="action" id="checkBtn">✓ Check Board</button><button class="action" id="statsBtn">📊 Statistics</button></div>
+ <div class="message" id="message" aria-live="polite"></div>
+</section>
+</div>
+<div class="modal" id="statsModal"><div class="modalbox"><h3>📊 Your Statistics</h3><div id="statsText"></div><button class="action primary" id="closeStats">Close</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const LEVELS={easy:{holes:35,limit:5,score:100},medium:{holes:43,limit:4,score:180},hard:{holes:49,limit:3,score:280},expert:{holes:54,limit:3,score:400},master:{holes:58,limit:2,score:550}};
+let solution=[],puzzle=[],board=[],notes=[],selected=null,mistakes=0,score=0,seconds=0,timerId=null,gameOver=false,paused=false,notesMode=false,currentDiff="easy",history=[],historyIdx=-1,daily=false,soundOn=true;
+let stats=JSON.parse(localStorage.getItem("br_stats")||'{"played":0,"won":0,"bestTime":0,"bestScore":0}');
+let audioCtx=null;
+function beep(freq=520,duration=.07){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;g.gain.value=.045;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.stop(audioCtx.currentTime+duration)}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function valid(g,r,c,n){for(let i=0;i<9;i++)if(g[r][i]===n||g[i][c]===n)return false;let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let y=0;y<3;y++)for(let x=0;x<3;x++)if(g[br+y][bc+x]===n)return false;return true}
+function fill(g){let best=null,cands=null,min=10;for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!g[r][c]){let a=[];for(let n=1;n<=9;n++)if(valid(g,r,c,n))a.push(n);if(a.length<min){min=a.length;best=[r,c];cands=a}if(min===0)return false}if(!best)return true;let[r,c]=best;for(let n of shuffle(cands)){g[r][c]=n;if(fill(g))return true;g[r][c]=0}return false}
+function makeSolution(){let g=Array.from({length:9},()=>Array(9).fill(0));fill(g);return g}
+function countSolutions(g,limit=2){let count=0;function walk(){if(count>=limit)return;let best=null,cands=null,min=10;for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!g[r][c]){let a=[];for(let n=1;n<=9;n++)if(valid(g,r,c,n))a.push(n);if(a.length<min){min=a.length;best=[r,c];cands=a}if(min===0)return}if(!best){count++;return}let[r,c]=best;for(let n of cands){g[r][c]=n;walk();g[r][c]=0;if(count>=limit)return}}walk();return count}
+function makePuzzle(sol,holes){let p=sol.map(r=>r.slice()),spots=shuffle(Array.from({length:81},(_,i)=>i));let removed=0;for(let idx of spots){if(removed>=holes)break;let r=Math.floor(idx/9),c=idx%9,v=p[r][c];p[r][c]=0;let copy=p.map(x=>x.slice());if(countSolutions(copy,2)===1)removed++;else p[r][c]=v}return p}
+function save(){if(!board.length||daily&&false)return;let data={solution,puzzle,board,notes:notes.map(row=>row.map(s=>[...s])),mistakes,score,seconds,currentDiff,daily,paused,gameOver};localStorage.setItem("br_save",JSON.stringify(data))}
+function loadSaved(){try{let d=JSON.parse(localStorage.getItem("br_save"));if(!d||!d.board)return false;({solution,puzzle,board,mistakes,score,seconds,currentDiff,daily,gameOver}=d);notes=d.notes.map(row=>row.map(a=>new Set(a)));paused=false;history=[];historyIdx=-1;pushHistory();return true}catch(e){return false}}
+function pushHistory(){history=history.slice(0,historyIdx+1);history.push({board:board.map(r=>r.slice()),notes:notes.map(r=>r.map(s=>new Set(s))),score,mistakes});if(history.length>100)history.shift();historyIdx=history.length-1}
+function applyHistory(h){board=h.board.map(r=>r.slice());notes=h.notes.map(r=>r.map(s=>new Set(s)));score=h.score;mistakes=h.mistakes;updateStats();render()}
+function undo(){if(historyIdx>0&&!gameOver){historyIdx--;applyHistory(history[historyIdx]);save()}}
+function redo(){if(historyIdx<history.length-1&&!gameOver){historyIdx++;applyHistory(history[historyIdx]);save()}}
+function startTimer(){clearInterval(timerId);timerId=setInterval(()=>{if(!paused&&!gameOver){seconds++;$("timer").textContent=fmt(seconds);if(seconds%5===0)save()}},1000)}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function newGame(diff="easy",isDaily=false){currentDiff=diff;daily=isDaily;solution=makeSolution();puzzle=makePuzzle(solution,LEVELS[diff].holes);board=puzzle.map(r=>r.slice());notes=Array.from({length:9},()=>Array.from({length:9},()=>new Set()));selected=null;mistakes=0;score=LEVELS[diff].score;seconds=0;gameOver=false;paused=false;notesMode=false;history=[];historyIdx=-1;$("notesBtn").classList.remove("active");$("pauseOverlay").classList.remove("show");$("winOverlay").classList.remove("show");$("overOverlay").classList.remove("show");$("message").textContent=isDaily?"📅 Daily challenge started!":"New "+diff+" game started!";document.querySelectorAll(".difficulty button").forEach(b=>b.classList.toggle("active",b.dataset.diff===diff));pushHistory();stats.played++;storeStats();updateStats();render();startTimer();save()}
+function storeStats(){localStorage.setItem("br_stats",JSON.stringify(stats))}
+function updateStats(){$("timer").textContent=fmt(seconds);$("mistakes").textContent=mistakes+"/"+LEVELS[currentDiff].limit;$("score").textContent=score;$("best").textContent=stats.bestScore||0}
+function conflictAt(r,c){let n=board[r][c];if(!n)return false;for(let i=0;i<9;i++){if(i!==c&&board[r][i]===n)return true;if(i!==r&&board[i][c]===n)return true}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let y=0;y<3;y++)for(let x=0;x<3;x++){let rr=br+y,cc=bc+x;if((rr!==r||cc!==c)&&board[rr][cc]===n)return true}return false}
+function render(){let root=$("board");root.innerHTML="";for(let r=0;r<9;r++)for(let c=0;c<9;c++){let el=document.createElement("div");el.className="cell";el.setAttribute("role","gridcell");if(puzzle[r][c])el.classList.add("given");else if(board[r][c])el.classList.add("user");if(selected){if(selected.r===r&&selected.c===c)el.classList.add("selected");else if(selected.r===r||selected.c===c||(Math.floor(selected.r/3)===Math.floor(r/3)&&Math.floor(selected.c/3)===Math.floor(c/3)))el.classList.add("peer");if(board[selected.r][selected.c]&&board[r][c]===board[selected.r][selected.c])el.classList.add("same")}if(conflictAt(r,c))el.classList.add("conflict");if(board[r][c])el.textContent=board[r][c];else if(notes[r][c].size){let d=document.createElement("div");d.className="notes";for(let n=1;n<=9;n++){let s=document.createElement("span");s.textContent=n;if(notes[r][c].has(n))s.classList.add("on");d.append(s)}el.append(d)}el.addEventListener("click",()=>select(r,c));root.append(el)}renderPad()}
+function renderPad(){let root=$("numpad");root.innerHTML="";for(let n=1;n<=9;n++){let count=board.flat().filter(v=>v===n).length,b=document.createElement("button");b.className="num";b.textContent=n;if(count>=9)b.classList.add("done");b.addEventListener("click",()=>input(n));root.append(b)}}
+function select(r,c){if(gameOver||paused)return;selected={r,c};render();beep(380,.035)}
+function input(n){if(!selected||gameOver||paused)return;let{r,c}=selected;if(puzzle[r][c])return;if(notesMode&&n){notes[r][c].has(n)?notes[r][c].delete(n):notes[r][c].add(n);pushHistory();render();save();return}if(n===0){board[r][c]=0;notes[r][c].clear()}else{board[r][c]=n;notes[r][c].clear();for(let i=0;i<9;i++){notes[r][i].delete(n);notes[i][c].delete(n)}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let y=0;y<3;y++)for(let x=0;x<3;x++)notes[br+y][bc+x].delete(n);if(n!==solution[r][c]){mistakes++;score=Math.max(0,score-20);beep(170,.14);$("message").textContent="❌ Incorrect number — try again";if(mistakes>=LEVELS[currentDiff].limit){gameOver=true;clearInterval(timerId);$("overOverlay").classList.add("show")}}else{score+=10;beep(740,.06);$("message").textContent="✓ Correct!"}}pushHistory();updateStats();render();checkWin();save();mpUpdateProgress()}
+function checkWin(){if(board.every((row,r)=>row.every((v,c)=>v===solution[r][c]))){gameOver=true;clearInterval(timerId);let final=score+Math.max(0,600-seconds);score=final;stats.won++;stats.bestScore=Math.max(stats.bestScore,final);if(!stats.bestTime||seconds<stats.bestTime)stats.bestTime=seconds;storeStats();updateStats();$("winStats").innerHTML="Time: "+fmt(seconds)+"<br>Mistakes: "+mistakes+"<br>Final score: <b>"+final+"</b>";$("winOverlay").classList.add("show");beep(880,.25);mpSend({type:"winner",name:mpName});mpUpdateProgress();localStorage.removeItem("br_save")}}
+function hint(){if(gameOver||paused||!selected)return;let{r,c}=selected;if(puzzle[r][c]||board[r][c]===solution[r][c])return;board[r][c]=solution[r][c];notes[r][c].clear();score=Math.max(0,score-35);pushHistory();render();$("board").children[r*9+c].classList.add("hinted");updateStats();$("message").textContent="💡 Hint used (-35 points)";checkWin();save()}
+function togglePause(){if(gameOver)return;paused=!paused;$("pauseOverlay").classList.toggle("show",paused);$("pauseBtn").textContent=paused?"▶ Resume":"⏸ Pause";if(!paused)startTimer();save()}
+function toggleNotes(){if(gameOver||paused)return;notesMode=!notesMode;$("notesBtn").classList.toggle("active",notesMode);$("message").textContent=notesMode?"✏️ Notes mode ON":"Notes mode OFF"}
+function checkBoard(){if(gameOver||paused)return;let bad=0;for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(board[r][c]&&conflictAt(r,c))bad++;$("message").textContent=bad?"⚠️ "+bad+" conflicting cell(s) found.":"✓ No row, column or box conflicts!";beep(bad?180:650)}
+function showStats(){$("statsText").innerHTML="<p>Games played: <b>"+stats.played+"</b><br>Games won: <b>"+stats.won+"</b><br>Win rate: <b>"+(stats.played?Math.round(stats.won/stats.played*100):0)+"%</b><br>Best score: <b>"+stats.bestScore+"</b><br>Best time: <b>"+(stats.bestTime?fmt(stats.bestTime):"--:--")+"</b></p>";$("statsModal").classList.add("show")}
+document.querySelectorAll(".difficulty button").forEach(b=>b.addEventListener("click",()=>newGame(b.dataset.diff)));
+$("notesBtn").onclick=toggleNotes;$("undoBtn").onclick=undo;$("redoBtn").onclick=redo;$("hintBtn").onclick=hint;$("eraseBtn").onclick=()=>input(0);$("checkBtn").onclick=checkBoard;$("pauseBtn").onclick=togglePause;$("resumeBtn").onclick=togglePause;$("restartBtn").onclick=()=>newGame(currentDiff,daily);$("retryBtn").onclick=()=>newGame(currentDiff,daily);$("againBtn").onclick=()=>newGame(currentDiff,false);$("dailyBtn").onclick=()=>newGame("hard",true);$("themeBtn").onclick=()=>{document.body.classList.toggle("light");localStorage.setItem("br_theme",document.body.classList.contains("light")?"light":"dark")};$("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 Sound":"🔇 Sound";$("soundBtn").classList.toggle("active",soundOn)};$("statsBtn").onclick=showStats;$("closeStats").onclick=()=>$("statsModal").classList.remove("show");$("statsModal").addEventListener("click",e=>{if(e.target===$("statsModal"))$("statsModal").classList.remove("show")});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key>="1"&&e.key<="9")input(+e.key);else if(["Backspace","Delete","0"].includes(e.key))input(0);else if(e.key.toLowerCase()==="n")toggleNotes();else if(e.key.toLowerCase()==="h")hint();else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z")undo();else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y")redo();else if(e.key==="Escape"&&!gameOver)togglePause();else if(selected&&e.key.startsWith("Arrow")){let r=selected.r,c=selected.c;if(e.key==="ArrowUp")r=Math.max(0,r-1);if(e.key==="ArrowDown")r=Math.min(8,r+1);if(e.key==="ArrowLeft")c=Math.max(0,c-1);if(e.key==="ArrowRight")c=Math.min(8,c+1);select(r,c)}});
+
+// ================= ONLINE TWO-PLAYER RACE (PeerJS) =================
+let mpPeer=null, mpConn=null, mpRoom="", mpRole="", mpName="Player";
+function mpStatus(t){$("onlineStatus").textContent=t}
+function mpMessage(t){$("multiMessage").textContent=t}
+function mpFilled(){return board.flat().filter(Boolean).length}
+function mpSend(data){if(mpConn&&mpConn.open)mpConn.send(data)}
+function mpUpdateProgress(){
+ $("myProgress").textContent=mpFilled()+"/81";
+ mpSend({type:"progress",name:mpName,filled:mpFilled(),score:score,mistakes:mistakes});
+}
+function mpGamePacket(){return {type:"start",solution:solution,puzzle:puzzle,level:currentDiff}}
+function mpInstallGame(d){
+ solution=d.solution;puzzle=d.puzzle;board=puzzle.map(r=>r.slice());
+ notes=Array.from({length:9},()=>Array.from({length:9},()=>new Set()));
+ currentDiff=d.level||"easy";selected=null;mistakes=0;score=LEVELS[currentDiff].score;
+ seconds=0;gameOver=false;paused=false;notesMode=false;history=[];historyIdx=-1;
+ $("notesBtn").classList.remove("active");$("pauseOverlay").classList.remove("show");
+ $("winOverlay").classList.remove("show");$("overOverlay").classList.remove("show");
+ document.querySelectorAll(".difficulty button").forEach(b=>b.classList.toggle("active",b.dataset.diff===currentDiff));
+ pushHistory();updateStats();render();startTimer();save();mpUpdateProgress();
+}
+function mpHandle(data){
+ if(!data||!data.type)return;
+ if(data.type==="start"){
+   mpInstallGame(data);mpMessage("Friend joined! Same puzzle loaded. Race begins!");mpSend({type:"ready",name:mpName});
+ }else if(data.type==="ready"){
+   $("friendProgress").textContent=data.name+" connected";
+   mpMessage("Both players connected. Finish the puzzle first!");
+ }else if(data.type==="progress"){
+   $("friendProgress").textContent=data.name+": "+data.filled+"/81 • ⭐ "+data.score;
+ }else if(data.type==="winner"){
+   $("friendProgress").textContent=data.name+" WON 🏆";
+   mpMessage("🏆 "+data.name+" completed the Sudoku first!");
+ }else if(data.type==="leave"){
+   $("friendProgress").textContent="Disconnected";
+   mpMessage("Your friend disconnected.");
+ }
+}
+function mpAttach(conn){
+ mpConn=conn;
+ conn.on("open",()=>{
+   mpStatus("● Connected");$("myRoomCode").textContent="Room: "+mpRoom;
+   if(mpRole==="host")conn.send(mpGamePacket());
+   else {mpMessage("Connected to room. Waiting for puzzle…");}
+ });
+ conn.on("data",mpHandle);
+ conn.on("close",()=>{mpStatus("● Friend disconnected");mpConn=null;});
+ conn.on("error",e=>mpMessage("Connection issue: "+e.message));
+}
+function mpCreateRoom(){
+ if(typeof Peer==="undefined"){mpMessage("Internet connection required to load PeerJS. Refresh and try again.");return}
+ if(mpPeer)mpPeer.destroy();
+ mpRoom=Math.random().toString(36).slice(2,8).toUpperCase();
+ mpRole="host";mpName="Player 1";
+ mpStatus("● Creating room…");$("myRoomCode").textContent="Room: "+mpRoom;
+ mpMessage("Creating room. Please wait…");
+ mpPeer=new Peer("brainrush-"+mpRoom.toLowerCase());
+ mpPeer.on("open",()=>{mpStatus("● Room ready — waiting");mpMessage("Share this room code with your friend: "+mpRoom);});
+ mpPeer.on("connection",conn=>{mpAttach(conn);mpMessage("Friend is connecting…");});
+ mpPeer.on("error",e=>{mpStatus("● Offline");mpMessage("Could not create room: "+e.type+". Try Create Room again.");});
+}
+function mpJoinRoom(){
+ if(typeof Peer==="undefined"){mpMessage("Internet connection required to load PeerJS. Refresh and try again.");return}
+ let code=$("roomCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(code.length<4){mpMessage("Enter the 6-character room code from your friend.");return}
+ if(mpPeer)mpPeer.destroy();
+ mpRoom=code;mpRole="guest";mpName="Player 2";
+ mpStatus("● Connecting…");$("myRoomCode").textContent="Room: "+mpRoom;
+ mpMessage("Connecting to your friend…");
+ mpPeer=new Peer();
+ mpPeer.on("open",()=>{let conn=mpPeer.connect("brainrush-"+code.toLowerCase(),{reliable:true});mpAttach(conn);});
+ mpPeer.on("error",e=>{mpStatus("● Connection failed");mpMessage("Could not join. Check the room code and ask your friend to keep the room open.");});
+}
+$("createRoomBtn").onclick=mpCreateRoom;
+$("joinRoomBtn").onclick=mpJoinRoom;
+
+if(localStorage.getItem("br_theme")==="light")document.body.classList.add("light");
+if(loadSaved()){document.querySelectorAll(".difficulty button").forEach(b=>b.classList.toggle("active",b.dataset.diff===currentDiff));updateStats();render();$("message").textContent="↻ Previous game restored";if(gameOver){$("overOverlay").classList.add("show")}else startTimer()}else newGame("easy");
+window.addEventListener("beforeunload",()=>{mpSend({type:"leave"});save()});
+</script>
+</body>
+</html>

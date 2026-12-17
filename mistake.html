@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrainRush - Find the Mistake</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #333; }
+        .game-container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 500px; width: 100%; text-align: center; margin-top: 20px; }
+        h1 { color: #d32f2f; margin-bottom: 10px; }
+        .sentence-box { font-size: 20px; font-weight: bold; margin: 25px 0; padding: 15px; background: #fff3e0; border-radius: 8px; color: #e65100; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { background: #f8f9fa; border: 2px solid #dadce0; padding: 12px; border-radius: 8px; font-size: 16px; cursor: pointer; text-align: left; transition: 0.2s; }
+        .option-btn:hover:not(:disabled) { background: #e8f0fe; border-color: #1a73e8; }
+        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; font-weight: bold; }
+        .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        .back-btn { display: inline-block; margin-top: 20px; text-decoration: none; color: #1a73e8; font-weight: bold; }
+        .status { margin-top: 15px; font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <a href="grammar.html" class="back-btn">⬅ Back to Menu</a>
+        <h1>🕵️ Find the Mistake</h1>
+        
+        <div class="sentence-box" id="sentence-display">લોડ થઈ રહ્યું છે...</div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div class="status" id="status-display"></div>
+        
+        <button id="next-btn" style="display: none; margin-top: 20px; padding: 10px 20px; background: #1a73e8; color: white; border: none; border-radius: 5px; cursor: pointer; width: 100%; font-size: 16px;">Next Sentence ➔</button>
+    </div>
+
+    <script>
+        // ગેમ માટેના પ્રશ્નોનો સેટ
+        const mistakes = [
+            { wrong: "She go to school every day.", correct: "She goes to school every day.", options: ["go", "to", "every", "day"], answerIndex: 0 },
+            { wrong: "I has a pet dog.", correct: "I have a pet dog.", options: ["I", "has", "a", "dog"], answerIndex: 1 },
+            { wrong: "He are playing football.", correct: "He is playing football.", options: ["He", "are", "playing", "football"], answerIndex: 1 },
+            { wrong: "They is my friends.", correct: "They are my friends.", options: ["They", "is", "my", "friends"], answerIndex: 1 },
+            { wrong: "He can sings well.", correct: "He can sing well.", options: ["He", "can", "sings", "well"], answerIndex: 2 },
+            { wrong: "We was at the park yesterday.", correct: "We were at the park yesterday.", options: ["We", "was", "at", "park"], answerIndex: 1 },
+            { wrong: "She don't like apples.", correct: "She doesn't like apples.", options: ["She", "don't", "like", "apples"], answerIndex: 1 },
+            { wrong: "The children was happy.", correct: "The children were happy.", options: ["The", "children", "was", "happy"], answerIndex: 2 }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+
+        const sentenceDisplay = document.getElementById('sentence-display');
+        const optionsContainer = document.getElementById('options-container');
+        const statusDisplay = document.getElementById('status-display');
+        const nextBtn = document.getElementById('next-btn');
+
+        function loadQuestion() {
+            if (currentIndex >= mistakes.length) {
+                sentenceDisplay.innerText = "🎉 બધા પ્રશ્નો પૂરા થઈ ગયા!";
+                optionsContainer.innerHTML = "";
+                statusDisplay.innerText = `તમારો સ્કોર: ${score} / ${mistakes.length}`;
+                statusDisplay.style.color = "#1a73e8";
+                nextBtn.style.display = "none";
+                return;
+            }
+
+            const currentQ = mistakes[currentIndex];
+            sentenceDisplay.innerText = currentQ.wrong; // ખોટું વાક્ય બતાવો
+            optionsContainer.innerHTML = "";
+            statusDisplay.innerText = "";
+            nextBtn.style.display = "none";
+
+            currentQ.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn, currentQ.answerIndex);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement, correctIndex) {
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (selectedIndex === correctIndex) {
+                btnElement.classList.add('correct');
+                score++;
+                statusDisplay.innerText = "✅ સાચો જવાબ!";
+                statusDisplay.style.color = "#28a745";
+            } else {
+                btnElement.classList.add('wrong');
+                allBtns[correctIndex].classList.add('correct');
+                statusDisplay.innerText = "❌ ખોટો જવાબ!";
+                statusDisplay.style.color = "#dc3545";
+            }
+
+            nextBtn.style.display = "block";
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentIndex++;
+            loadQuestion();
+        });
+
+        // પહેલો પ્રશ્ન લોડ કરો
+        loadQuestion();
+    </script>
+</body>
+</html>

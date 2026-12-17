@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrainRush - Quiz</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; color: #333; }
+        .quiz-container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: relative; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-weight: bold; font-size: 18px; }
+        .timer { color: #d32f2f; background: #ffebee; padding: 5px 15px; border-radius: 20px; }
+        .score { color: #1a73e8; background: #e8f0fe; padding: 5px 15px; border-radius: 20px; }
+        h2 { color: #1a73e8; text-align: center; margin-top: 0; font-size: 20px;}
+        .question { font-size: 18px; font-weight: bold; margin-bottom: 20px; line-height: 1.5; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { background: #f8f9fa; border: 2px solid #dadce0; padding: 12px; border-radius: 8px; font-size: 16px; cursor: pointer; text-align: left; transition: 0.2s; color: #333; }
+        .option-btn:hover:not(:disabled) { background: #e8f0fe; border-color: #1a73e8; }
+        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; font-weight: bold; }
+        .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+        .next-btn { background: #1a73e8; color: white; border: none; padding: 12px; margin-top: 20px; border-radius: 8px; font-size: 16px; cursor: pointer; width: 100%; display: none; font-weight: bold; }
+        .back-btn { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #1a73e8; font-weight: bold; }
+        #result-area { display: none; text-align: center; padding: 20px 0; }
+        #result-area h3 { font-size: 24px; color: #34a853; }
+        #result-area p { font-size: 20px; font-weight: bold; color: #333; margin: 15px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <a href="grammar.html" class="back-btn">⬅ Back to Library</a>
+        
+        <div id="quiz-area">
+            <div class="top-bar">
+                <div class="timer" id="timer-display">⏱️ 60s</div>
+                <div class="score" id="score-display">🏆 0</div>
+            </div>
+            
+            <h2 id="quiz-title">Quiz</h2>
+            <div class="question" id="question-text">લોડ થઈ રહ્યું છે...</div>
+            <div class="options" id="options-container"></div>
+            <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question ➔</button>
+        </div>
+
+        <div id="result-area">
+            <h3>Quiz Completed! 🎉</h3>
+            <p id="score-text"></p>
+            <a href="grammar.html" class="back-btn" style="margin-top: 20px; background: #1a73e8; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none;">Back to Library</a>
+        </div>
+    </div>
+
+    <script src="quiz-data.js"></script>
+    <script>
+        // સાઉન્ડ ઇફેક્ટ્સ માટે ઓડિયો ઓબ્જેક્ટ બનાવો
+        const correctSound = new Audio('https://actions.google.com/sounds/v1/cartoon/pop.ogg');
+        const wrongSound = new Audio('https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg');
+        // બધા પ્રશ્નોને મિક્સ કરવાની સિસ્ટમ
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 60; 
+
+        // બધા ટોપિક્સના પ્રશ્નોને એક જ લિસ્ટમાં લાવો
+        let allMixedQuestions = [];
+        for (let key in quizData) {
+            if (quizData.hasOwnProperty(key)) {
+                allMixedQuestions = allMixedQuestions.concat(quizData[key]);
+            }
+        }
+
+        // શરૂઆતમાં જ ક્વિઝ સેટ કરો
+        if (allMixedQuestions.length > 0) {
+            // પ્રશ્નોને શફલ કરો
+            let shuffled = allMixedQuestions.sort(() => 0.5 - Math.random());
+            // 10 પ્રશ્નો પસંદ કરો
+            currentQuestions = shuffled.slice(0, 10); 
+            
+            document.getElementById('quiz-title').innerText = "Mixed Grammar Quiz";
+            loadQuestion();
+        } else {
+            document.getElementById('question-text').innerText = "હજી પ્રશ્નો ઉમેરવામાં આવ્યા નથી.";
+        }
+
+        // ટાઇમર શરૂ કરવાનું ફંક્શન
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = 60;
+            document.getElementById('timer-display').innerText = `⏱️ ${timeLeft}s`;
+            document.getElementById('timer-display').style.color = "#d32f2f";
+            document.getElementById('timer-display').style.backgroundColor = "#ffebee";
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-display').innerText = `⏱️ ${timeLeft}s`;
+                
+                if(timeLeft <= 10) {
+                    document.getElementById('timer-display').style.backgroundColor = "#ffcdd2";
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    timeUp(); 
+                }
+            }, 1000);
+        }
+
+        // પ્રશ્ન લોડ કરવાનું ફંક્શન
+        function loadQuestion() {
+            if (currentQuestionIndex >= currentQuestions.length) {
+                showResult();
+                return;
+            }
+
+            startTimer(); 
+            const q = currentQuestions[currentQuestionIndex];
+            document.getElementById('question-text').innerText = (currentQuestionIndex + 1) + ". " + q.question;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = "";
+            document.getElementById('next-btn').style.display = "none";
+
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn, q.correct);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // જવાબ ચેક કરવાનું ફંક્શન
+        function checkAnswer(selectedIndex, btnElement, correctIndex) {
+            clearInterval(timer); 
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (selectedIndex === correctIndex) {
+                btnElement.classList.add('correct');
+                score += 10; 
+                document.getElementById('score-display').innerText = `🏆 ${score}`;
+                correctSound.play(); // સાચો જવાબ - સાઉન્ડ વગાડો
+            } else {
+                btnElement.classList.add('wrong');
+                allBtns[correctIndex].classList.add('correct'); 
+                wrongSound.play(); // ખોટો જવાબ - સાઉન્ડ વગાડો
+            }
+
+            document.getElementById('next-btn').style.display = "block";
+        }
+
+        // સમય પૂરો થાય ત્યારે
+        function timeUp() {
+            const q = currentQuestions[currentQuestionIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            allBtns[q.correct].classList.add('correct');
+            document.getElementById('next-btn').style.display = "block";
+        }
+
+        // આગળનો પ્રશ્ન
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        // યુઝરનું નામ લોકલ સ્ટોરેજમાંથી મેળવો
+        let userName = "Player";
+        try {
+            userName = localStorage.getItem('brainrush_username') || "Player";
+        } catch(e) {}
+
+        // ટાઇટલમાં નામ સાથે સ્વાગત લખો
+        document.getElementById('quiz-title').innerText = `Hello, ${userName} 👋`;
+        // રિઝલ્ટ બતાવવાનું ફંક્શન
+        function showResult() {
+            clearInterval(timer);
+            document.getElementById('quiz-area').style.display = "none";
+            document.getElementById('result-area').style.display = "block";
+            document.getElementById('score-text').innerText = `તમારો કુલ સ્કોર: ${score} પોઈન્ટ્સ`;
+
+            // હાઈ-સ્કોર સેવ કરો
+            let highScore = parseInt(localStorage.getItem('brainrush_highscore')) || 0;
+            if (score > highScore) {
+                localStorage.setItem('brainrush_highscore', score);
+                document.getElementById('score-text').innerHTML += `<br><span style="color: #ff9800; font-size: 18px;">🎉 નવો હાઈ-સ્કોર!</span>`;
+            } else {
+                document.getElementById('score-text').innerHTML += `<br><span style="color: #666; font-size: 16px;">તમારો સર્વશ્રેષ્ઠ સ્કોર: ${highScore}</span>`;
+            }
+
+            // પ્રોગ્રેસ રિપોર્ટ માટે ડેટા સેવ કરો
+            try {
+                let totalScore = parseInt(localStorage.getItem('brainrush_total_score')) || 0;
+                let totalQuizzes = parseInt(localStorage.getItem('brainrush_total_quizzes')) || 0;
+                
+                localStorage.setItem('brainrush_total_score', totalScore + score);
+                localStorage.setItem('brainrush_total_quizzes', totalQuizzes + 1);
+            } catch(e) {
+                console.log("Local storage blocked.");
+            }
+        }
+    </script>
+</body>
+</html>

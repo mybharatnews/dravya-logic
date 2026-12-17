@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BrainRush - Balloon Pop (Kids)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 100%);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            touch-action: manipulation;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.75);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .back-btn {
+            text-decoration: none;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+            background: #f1c40f;
+            padding: 6px 12px;
+            border-radius: 20px;
+            box-shadow: 0 3px 0 #d4ac0d;
+        }
+        .score-box {
+            font-size: 18px;
+            font-weight: bold;
+            color: #e67e22;
+            background: #fff;
+            padding: 5px 14px;
+            border-radius: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+        }
+
+        /* Mode Selection */
+        .mode-bar {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 10;
+        }
+        .mode-btn {
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            background: #fff;
+            color: #2c3e50;
+            box-shadow: 0 3px 0 #bdc3c7;
+            transition: 0.2s;
+        }
+        .mode-btn.active {
+            background: #f1c40f;
+            box-shadow: 0 3px 0 #d4ac0d;
+            transform: scale(1.05);
+        }
+        .mode-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #bdc3c7; }
+
+        .target-area {
+            margin: 8px 0 4px 0;
+            background: #fff;
+            padding: 6px 22px;
+            border-radius: 25px;
+            box-shadow: 0 5px 0 #bdc3c7, 0 8px 16px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 58px;
+        }
+        .target-label {
+            font-size: 15px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .target-char {
+            font-size: 36px;
+            font-weight: bold;
+            color: #e74c3c;
+            text-shadow: 2px 2px 0 #f1c40f;
+            min-width: 50px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .balloon {
+            position: absolute;
+            width: 82px;
+            height: 100px;
+            border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.6);
+            cursor: pointer;
+            box-shadow: inset -8px -8px 15px rgba(0,0,0,0.2), inset 8px 8px 15px rgba(255,255,255,0.4);
+            animation: floatUp linear forwards;
+            will-change: transform;
+        }
+        .balloon.animal { font-size: 38px; }
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            width: 2px;
+            height: 12px;
+            background: rgba(0,0,0,0.3);
+        }
+        .balloon:active { transform: scale(1.12); }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-50%) rotate(4deg); }
+            100% { transform: translateY(-115vh) rotate(-4deg); }
+        }
+
+        .pop-effect {
+            position: fixed;
+            font-size: 40px;
+            pointer-events: none;
+            z-index: 999;
+            animation: popAnim 0.5s forwards;
+        }
+        @keyframes popAnim {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+
+        .footer {
+            padding: 6px;
+            font-size: 12px;
+            color: #34495e;
+            background: rgba(255,255,255,0.65);
+            width: 100%;
+            text-align: center;
+        }
+
+        @media (max-width: 400px) {
+            .balloon { width: 70px; height: 86px; font-size: 24px; }
+            .balloon.animal { font-size: 30px; }
+            .target-char { font-size: 30px; }
+            .mode-btn { font-size: 11px; padding: 5px 9px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="grammar.html" class="back-btn">⬅ Back</a>
+        <div class="score-box">⭐ સ્કોર: <span id="score">0</span></div>
+    </div>
+
+    <div class="mode-bar">
+        <button class="mode-btn active" id="mode-eng" onclick="setMode('eng')">🔤 ABC & 123</button>
+        <button class="mode-btn" id="mode-guj" onclick="setMode('guj')">🔠 ગુજરાતી કક્કો</button>
+        <button class="mode-btn" id="mode-animal" onclick="setMode('animal')">🐶 જાનવરો</button>
+    </div>
+
+    <div class="target-area">
+        <span class="target-label">આ ફુગ્ગો ફોડો:</span>
+        <span class="target-char" id="target-char">A</span>
+    </div>
+
+    <div class="game-area" id="game-area"></div>
+
+    <div class="footer" id="footer-text">ફુગ્ગા પર ટચ કરો અને સાચો અક્ષર/નંબર ફોડો! 🎈</div>
+
+    <script>
+        // ==================== SOUND (OFFLINE) ====================
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+            }
+        }
+        function playTone(freq, type, duration, vol) {
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol || 0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+        function soundPop() {
+            playTone(600, 'triangle', 0.08, 0.3);
+            setTimeout(() => playTone(900, 'sine', 0.1, 0.25), 50);
+        }
+        function soundWrong() {
+            playTone(200, 'sawtooth', 0.15, 0.25);
+        }
+        function soundWin() {
+            playTone(523, 'sine', 0.1, 0.25);
+            setTimeout(() => playTone(659, 'sine', 0.1, 0.25), 100);
+            setTimeout(() => playTone(784, 'sine', 0.2, 0.25), 200);
+        }
+
+        // ગુજરાતી અક્ષર/અંક અને જાનવરો માટે Speech
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = 'gu-IN';
+                    utter.rate = 0.9;
+                    window.speechSynthesis.speak(utter);
+                } catch(e) {}
+            }
+        }
+
+        // ==================== MODES & DATA ====================
+        const MODES = {
+            eng: {
+                label: "English ABC & 123",
+                footer: "ફુગ્ગા પર ટચ કરો અને સાચો અક્ષર/નંબર ફોડો! 🎈",
+                chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789'.split(''),
+                speak: false
+            },
+            guj: {
+                label: "ગુજરાતી કક્કો",
+                footer: "ગુજરાતી અક્ષર કે અંક ઓળખો અને ફુગ્ગો ફોડો! 🎈",
+                chars: 'અ આ ઇ ઈ ઉ ઊ એ ઐ ઓ ઔ ક ખ ગ ઘ ચ છ જ ઝ ટ ઠ ડ ઢ ત થ દ ધ ન પ ફ બ ભ મ ય ર લ વ શ સ હ ૧ ૨ ૩ ૪ ૫ ૬ ૭ ૮ ૯'.split(' '),
+                speak: true
+            },
+            animal: {
+                label: "જાનવરો",
+                footer: "જાનવરનો ફુગ્ગો શોધીને ફોડો! 🐶🐱",
+                // { name: ગુજરાતી નામ, emoji: ચિહ્ન, sound: બોલાવવાનો અવાજ }
+                items: [
+                    { name: 'કૂતરો', emoji: '🐶', sound: 'ભૌ ભૌ' },
+                    { name: 'બિલાડી', emoji: '🐱', sound: 'મ્યાઉ' },
+                    { name: 'ગાય', emoji: '🐮', sound: 'મ્મ્મ્મા' },
+                    { name: 'સિંહ', emoji: '🦁', sound: 'ગર્જના' },
+                    { name: 'હાથી', emoji: '🐘', sound: 'ચિંગૂડિયો' },
+                    { name: 'વાંદરો', emoji: '🐵', sound: 'ઊ ઊ આ આ' },
+                    { name: 'ઘોડો', emoji: '🐴', sound: 'હિં હિં' },
+                    { name: 'બતક', emoji: '🦆', sound: 'ક્વેક ક્વેક' },
+                    { name: 'મરઘો', emoji: '🐓', sound: 'કુકડૂ કૂ' },
+                    { name: 'માંકડી', emoji: '🐸', sound: 'ટર્ર ટર્ર' }
+                ],
+                speak: true
+            }
+        };
+
+        const COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#ff6b81'];
+
+        const gameArea = document.getElementById('game-area');
+        const targetCharEl = document.getElementById('target-char');
+        const scoreEl = document.getElementById('score');
+        const footerText = document.getElementById('footer-text');
+
+        let currentMode = 'eng';
+        let score = 0;
+        let currentTarget = null; // string અથવા animal object
+        let activeBalloons = [];
+        let spawnTimer = null;
+
+        function setMode(mode) {
+            currentMode = mode;
+            ['eng','guj','animal'].forEach(m => {
+                document.getElementById('mode-' + (m === 'animal' ? 'animal' : m)).classList.toggle('active', m === mode);
+            });
+            footerText.innerText = MODES[mode].footer;
+            clearInterval(spawnTimer);
+            clearAllBalloons();
+            score = 0;
+            scoreEl.innerText = score;
+            setNewTarget();
+            spawnTimer = setInterval(spawnBalloon, 1200);
+            spawnBalloon();
+            setTimeout(spawnBalloon, 300);
+            setTimeout(spawnBalloon, 600);
+        }
+
+        function clearAllBalloons() {
+            activeBalloons.forEach(b => { if (b.parentNode) b.parentNode.removeChild(b); });
+            activeBalloons = [];
+        }
+
+        function randomItemFromMode(mode) {
+            const m = MODES[mode];
+            if (mode === 'animal') {
+                return m.items[Math.floor(Math.random() * m.items.length)];
+            } else {
+                return m.chars[Math.floor(Math.random() * m.chars.length)];
+            }
+        }
+
+        function setNewTarget() {
+            currentTarget = randomItemFromMode(currentMode);
+            if (currentMode === 'animal') {
+                targetCharEl.innerText = currentTarget.emoji;
+                if (MODES[currentMode].speak) speakText(currentTarget.name);
+            } else {
+                targetCharEl.innerText = currentTarget;
+                if (MODES[currentMode].speak) speakText(currentTarget);
+            }
+        }
+
+        function spawnBalloon() {
+            if (activeBalloons.length >= 6) return;
+
+            const item = randomItemFromMode(currentMode);
+            const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+
+            const balloon = document.createElement('div');
+            balloon.className = 'balloon';
+
+            if (currentMode === 'animal') {
+                balloon.classList.add('animal');
+                balloon.innerText = item.emoji;
+                balloon.dataset.key = item.name;
+            } else {
+                balloon.innerText = item;
+                balloon.dataset.key = item;
+            }
+
+            balloon.style.backgroundColor = color;
+
+            const areaWidth = gameArea.clientWidth;
+            const size = 90;
+            const left = Math.random() * (areaWidth - size - 15) + 8;
+            const duration = 7 + Math.random() * 5;
+
+            balloon.style.left = left + 'px';
+            balloon.style.bottom = '-120px';
+            balloon.style.animationDuration = duration + 's';
+
+            balloon.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                handleTap(balloon);
+            });
+
+            gameArea.appendChild(balloon);
+            activeBalloons.push(balloon);
+
+            balloon.addEventListener('animationend', () => {
+                removeBalloon(balloon);
+            });
+        }
+
+        function removeBalloon(balloon) {
+            if (balloon.parentNode) balloon.parentNode.removeChild(balloon);
+            activeBalloons = activeBalloons.filter(b => b !== balloon);
+        }
+
+        function handleTap(balloon) {
+            initAudio();
+            let isCorrect = false;
+
+            if (currentMode === 'animal') {
+                isCorrect = (balloon.dataset.key === currentTarget.name);
+            } else {
+                isCorrect = (balloon.dataset.key === currentTarget);
+            }
+
+            if (isCorrect) {
+                soundPop();
+                if (currentMode === 'animal' && currentTarget.sound) {
+                    speakText(currentTarget.sound);
+                }
+                score += 10;
+                scoreEl.innerText = score;
+
+                const rect = balloon.getBoundingClientRect();
+                const pop = document.createElement('div');
+                pop.className = 'pop-effect';
+                pop.innerText = '🎉';
+                pop.style.left = rect.left + 'px';
+                pop.style.top = rect.top + 'px';
+                document.body.appendChild(pop);
+                setTimeout(() => pop.remove(), 500);
+
+                removeBalloon(balloon);
+                setNewTarget();
+
+                if (score > 0 && score % 100 === 0) soundWin();
+            } else {
+                soundWrong();
+                balloon.style.transform = 'scale(0.9) rotate(-10deg)';
+                setTimeout(() => { balloon.style.transform = ''; }, 200);
+            }
+        }
+
+        // ==================== START ====================
+        setMode('eng');
+    </script>
+</body>
+</html>

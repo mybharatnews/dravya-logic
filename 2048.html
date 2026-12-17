@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BrainRush — Circuit Breaker (Logic Gates)</title>
+<style>
+:root{
+  --bg:#071321;--panel:#102338;--line:#29465d;--text:#eaf5ff;--muted:#91aabd;
+  --accent:#19d3e6;--gold:#ffc94a;--green:#35d49a;--red:#ff667a;--purple:#a78bfa;
+  --off:#5a6b7a;--on:#35d49a;--wireOff:#2a3a4a;--wireOn:#35d49a;
+}
+body.light{
+  --bg:#e8f1f7;--panel:#ffffff;--line:#c3d3df;--text:#12283a;--muted:#587184;
+  --off:#9aa9b6;--on:#1e9a6e;--wireOff:#c0d0dc;--wireOn:#1e9a6e;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(circle at 15% 0%,#153d50 0,var(--bg) 50%,#03080e 100%);
+  color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;padding:12px 10px 24px;overflow-x:hidden;
+  transition:background .3s;
+}
+body.light{background:radial-gradient(circle at 15% 0%,#d2edf5 0,var(--bg) 55%,#cbd9e4 100%)}
+
+h1{font-size:22px;font-weight:900;letter-spacing:1.5px;color:var(--gold);
+  text-shadow:0 0 18px rgba(255,201,74,.6);text-align:center}
+.sub{font-size:11px;color:var(--muted);margin-bottom:10px;text-align:center}
+
+.top{
+  width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:6px;margin-bottom:10px;
+}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:7px 4px;text-align:center}
+.box small{display:block;font-size:9px;color:var(--muted);font-weight:700}
+.box b{font-size:15px;font-variant-numeric:tabular-nums}
+.box.level b{color:var(--accent)}
+.box.moves b{color:var(--gold)}
+.box.time b{color:var(--green)}
+
+.stage{
+  position:relative;width:100%;max-width:520px;
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.6);
+}
+.stage svg{display:block;width:100%;height:auto;border-radius:10px;
+  background:linear-gradient(135deg,#0a1622,#0d2030)}
+body.light .stage svg{background:linear-gradient(135deg,#f0f6fa,#e0ebf3)}
+
+.controls{width:100%;max-width:520px;display:grid;
+  grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.btn{
+  padding:10px 4px;border:none;border-radius:9px;font-weight:800;font-size:11px;
+  cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--text);
+  transition:.15s;
+}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn.primary{background:linear-gradient(135deg,var(--green),#22a877);color:#001b10;border-color:transparent}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#e69c2e);color:#1a1200;border-color:transparent}
+.btn.accent{background:linear-gradient(135deg,var(--accent),#0d8ea3);color:#00141b;border-color:transparent}
+.btn.red{background:linear-gradient(135deg,var(--red),#b3344a);color:#fff;border-color:transparent}
+
+.msg{margin-top:10px;font-size:12px;font-weight:700;color:var(--accent);
+  text-align:center;min-height:18px;max-width:520px}
+
+.overlay{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;background:rgba(5,15,25,.94);border-radius:16px;
+  z-index:30;text-align:center;padding:20px;
+}
+.overlay.show{display:flex}
+.overlay h2{font-size:24px;color:var(--gold)}
+.overlay p{font-size:13px;color:#cfe3ef}
+.overlay .stars{font-size:28px;letter-spacing:4px}
+
+.toast{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-120px);
+  background:linear-gradient(135deg,#ffc94a,#e67e22);color:#1a1200;
+  padding:10px 18px;border-radius:24px;font-weight:900;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:100;transition:transform .35s;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;
+  align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.show{display:flex}
+.modalbox{width:min(100%,440px);max-height:80vh;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;padding:18px}
+.modalbox h3{color:var(--gold);margin-bottom:10px;font-size:17px}
+.ach{display:flex;align-items:center;gap:10px;padding:8px;
+  border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:12px}
+.ach.locked{opacity:.4}
+.ach .icon{font-size:22px}
+
+.guide-content{font-size:13px;line-height:1.7;color:#d6e7f3;text-align:left}
+.guide-content b{color:var(--gold)}
+.guide-content ul{margin-left:18px;margin-top:6px}
+
+@media(max-width:480px){
+  h1{font-size:17px}
+  .box b{font-size:13px}
+  .btn{font-size:10px;padding:9px 2px}
+}
+</style>
+</head>
+<body>
+
+<h1>⚡ CIRCUIT BREAKER</h1>
+<div class="sub">લોજિક ગેટ પઝલ • સર્કિટ ઉકેલો • આઉટપુટ ON કરો</div>
+
+<div class="top">
+  <div class="box level"><small>🎯 લેવલ</small><b id="levelNum">1</b></div>
+  <div class="box moves"><small>🔄 મૂવ્સ</small><b id="moves">0</b></div>
+  <div class="box time"><small>⏱️ સમય</small><b id="timer">00:00</b></div>
+  <div class="box"><small>🏆 બેસ્ટ</small><b id="best">0</b></div>
+</div>
+
+<div class="stage">
+  <svg id="circuit" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="glowGreen" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="4" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="4" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <g id="circuitContent"></g>
+  </svg>
+  <div class="overlay" id="overlay">
+    <h2 id="ovTitle">🎉 SOLVED!</h2>
+    <p id="ovText"></p>
+    <div class="stars" id="ovStars"></div>
+    <button class="btn primary" onclick="nextLevel()">Next Level →</button>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn primary" onclick="resetLevel()">🔄 Reset</button>
+  <button class="btn gold" onclick="hint()">💡 Hint</button>
+  <button class="btn accent" onclick="showSolution()">🔍 Solve</button>
+  <button class="btn" id="guideBtn">📖 ગાઇડ</button>
+</div>
+
+<div class="msg" id="msg">સ્વિચ પર ક્લિક કરો → આઉટપુટ ON કરો!</div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="guideModal">
+  <div class="modalbox">
+    <h3>📖 લોજિક ગેટ ગુજરાતી ગાઇડ</h3>
+    <div class="guide-content">
+      <p><b>ધ્યેય:</b> ઇનપુટ સ્વિચ (0/1) બદલીને આઉટપુટ ON (1) કરો.</p>
+      <p><b>ગેટ્સ:</b></p>
+      <ul>
+        <li><b>AND:</b> બંને ઇનપુટ 1 → આઉટપુટ 1</li>
+        <li><b>OR:</b> કોઈ પણ ઇનપુટ 1 → આઉટપુટ 1</li>
+        <li><b>NOT:</b> ઇનપુટ 0 → આઉટપુટ 1 (ઉલટું)</li>
+        <li><b>XOR:</b> બંને અલગ → આઉટપુટ 1</li>
+        <li><b>NAND:</b> AND નું ઉલટું</li>
+        <li><b>NOR:</b> OR નું ઉલટું</li>
+      </ul>
+      <p><b>કંટ્રોલ્સ:</b></p>
+      <ul>
+        <li>ઇનપુટ સર્કલ પર ક્લિક કરો → 0↔1 બદલાય</li>
+        <li>💡 Hint → સાચી સ્વિચ ચમકાવે</li>
+        <li>🔍 Solve → સોલ્યુશન દેખાડે (સ્કોર -30)</li>
+      </ul>
+      <p><b>રંગ:</b></p>
+      <ul>
+        <li><span style="color:var(--green)">લીલો</span> = સિગ્નલ ON (1)</li>
+        <li><span style="color:var(--red)">લાલ</span> = સિગ્નલ OFF (0)</li>
+      </ul>
+    </div>
+    <button class="btn primary" style="margin-top:10px;width:100%" onclick="document.getElementById('guideModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<script>
+// ================= LEVELS =================
+// Each level: inputs (n), gates (list with type, inA, inB), output (gate idx)
+// Inputs are indices 0..n-1. Gate outputs are indices n..n+g-1.
+var LEVELS = [
+  // Level 1: Simple AND
+  {inputs:['A','B'], gates:[{type:'AND', inA:0, inB:1}], output:2, goal:'AND'},
+  // Level 2: OR
+  {inputs:['A','B'], gates:[{type:'OR', inA:0, inB:1}], output:2, goal:'OR'},
+  // Level 3: NOT
+  {inputs:['A'], gates:[{type:'NOT', inA:0, inB:-1}], output:1, goal:'NOT'},
+  // Level 4: XOR
+  {inputs:['A','B'], gates:[{type:'XOR', inA:0, inB:1}], output:2, goal:'XOR'},
+  // Level 5: NAND
+  {inputs:['A','B'], gates:[{type:'NAND', inA:0, inB:1}], output:2, goal:'NAND'},
+  // Level 6: Two gates: (A AND B) OR C
+  {inputs:['A','B','C'], gates:[
+    {type:'AND', inA:0, inB:1},
+    {type:'OR', inA:3, inB:2}
+  ], output:4, goal:'2-gate'},
+  // Level 7: (A OR B) AND (NOT C)
+  {inputs:['A','B','C'], gates:[
+    {type:'OR', inA:0, inB:1},
+    {type:'NOT', inA:2, inB:-1},
+    {type:'AND', inA:3, inB:4}
+  ], output:5, goal:'3-gate'},
+  // Level 8: XOR then AND
+  {inputs:['A','B','C'], gates:[
+    {type:'XOR', inA:0, inB:1},
+    {type:'AND', inA:3, inB:2}
+  ], output:4, goal:'2-gate'},
+  // Level 9: NOT chain
+  {inputs:['A','B'], gates:[
+    {type:'NOT', inA:0, inB:-1},
+    {type:'AND', inA:2, inB:1}
+  ], output:3, goal:'2-gate'},
+  // Level 10: Complex
+  {inputs:['A','B','C','D'], gates:[
+    {type:'AND', inA:0, inB:1},
+    {type:'OR', inA:2, inB:3},
+    {type:'XOR', inA:4, inB:5}
+  ], output:6, goal:'3-gate'},
+  // Level 11: NOR
+  {inputs:['A','B'], gates:[{type:'NOR', inA:0, inB:1}], output:2, goal:'NOR'},
+  // Level 12: (A AND NOT B) OR C
+  {inputs:['A','B','C'], gates:[
+    {type:'NOT', inA:1, inB:-1},
+    {type:'AND', inA:0, inB:3},
+    {type:'OR', inA:4, inB:2}
+  ], output:5, goal:'3-gate'},
+  // Level 13: NAND + XOR
+  {inputs:['A','B','C'], gates:[
+    {type:'NAND', inA:0, inB:1},
+    {type:'XOR', inA:3, inB:2}
+  ], output:4, goal:'2-gate'},
+  // Level 14: 4-gate
+  {inputs:['A','B','C'], gates:[
+    {type:'AND', inA:0, inB:1},
+    {type:'OR', inA:3, inB:2},
+    {type:'NOT', inA:4, inB:-1},
+    {type:'XOR', inA:5, inB:2}
+  ], output:6, goal:'4-gate'},
+  // Level 15: Hard
+  {inputs:['A','B','C','D'], gates:[
+    {type:'OR', inA:0, inB:1},
+    {type:'AND', inA:2, inB:3},
+    {type:'XOR', inA:4, inB:5},
+    {type:'NAND', inA:6, inB:0}
+  ], output:7, goal:'4-gate'}
+];
+
+// ================= STATE =================
+var currentLevel = 1;
+var levelData = null;
+var inputs = [];
+var gateOutputs = [];
+var moves = 0;
+var timer = 0, timerInt = null;
+var solved = false;
+var soundOn = true;
+var best = parseInt(localStorage.getItem('br_cb_best') || '0');
+var unlockedLevel = parseInt(localStorage.getItem('br_cb_unlocked') || '1');
+
+// ================= SOUND =================
+var audioCtx = null;
+function beep(freq, dur, type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.05;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function soundClick(){ beep(520, .04); }
+function soundFlip(){ beep(660, .06); }
+function soundWin(){ beep(523, .1); setTimeout(function(){ beep(659, .1); }, 100); setTimeout(function(){ beep(784, .25); }, 200); }
+
+function showToast(msg){
+  var el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(function(){ el.classList.remove('show'); }, 2000);
+}
+
+// ================= LOGIC GATES =================
+function evalGate(type, a, b){
+  switch(type){
+    case 'AND':  return a && b ? 1 : 0;
+    case 'OR':   return a || b ? 1 : 0;
+    case 'NOT':  return a ? 0 : 1;
+    case 'XOR':  return a !== b ? 1 : 0;
+    case 'NAND': return !(a && b) ? 1 : 0;
+    case 'NOR':  return !(a || b) ? 1 : 0;
+  }
+  return 0;
+}
+
+function computeOutputs(){
+  var n = levelData.inputs.length;
+  var all = inputs.slice(); // input values
+  var gateOut = [];
+  levelData.gates.forEach(function(g){
+    var a = all[g.inA] !== undefined ? all[g.inA] : 0;
+    var b = g.inB >= 0 && all[g.inB] !== undefined ? all[g.inB] : 0;
+    var out = evalGate(g.type, a, b);
+    gateOut.push(out);
+    all.push(out);
+  });
+  gateOutputs = gateOut;
+  return gateOut;
+}
+
+// ================= RENDER CIRCUIT =================
+function render(){
+  var svg = document.getElementById('circuitContent');
+  svg.innerHTML = '';
+  var n = levelData.inputs.length;
+  var gates = levelData.gates;
+  var totalNodes = n + gates.length;
+  
+  // Layout
+  var inputY = [];
+  var inputSpacing = 240 / (n + 1);
+  for(var i=0;i<n;i++) inputY.push(50 + inputSpacing * (i + 0.5) + (i * 5));
+  
+  // Compute gate positions
+  var gateX = [];
+  var gateY = [];
+  // First layer: gates with inputs only
+  var inputLayer = [];
+  var laterLayer = [];
+  gates.forEach(function(g, idx){
+    if(g.inA < n && (g.inB < n || g.inB < 0)) inputLayer.push(idx);
+    else laterLayer.push(idx);
+  });
+  var x1 = 170, x2 = 300;
+  var gatePositions = {};
+  // Place input-layer gates
+  var inCount = inputLayer.length;
+  inputLayer.forEach(function(gIdx, i){
+    var y = inCount === 1 ? 150 : 60 + (240 / (inCount - 1 || 1)) * i;
+    gatePositions[gIdx] = { x: x1, y: y };
+  });
+  // Place later-layer gates
+  var latCount = laterLayer.length;
+  laterLayer.forEach(function(gIdx, i){
+    var y = latCount === 1 ? 150 : 60 + (240 / (latCount - 1 || 1)) * i;
+    gatePositions[gIdx] = { x: x2, y: y };
+  });
+  
+  // Node positions (all)
+  var nodePos = [];
+  for(var i=0;i<n;i++) nodePos[i] = { x: 40, y: inputY[i] };
+  gates.forEach(function(g, i){
+    var p = gatePositions[i];
+    if(!p) p = { x: x1, y: 150 };
+    nodePos[n + i] = p;
+  });
+  
+  // Draw wires first
+  gates.forEach(function(g, idx){
+    var gateNode = nodePos[n + idx];
+    // Input A wire
+    var aPos = nodePos[g.inA];
+    if(aPos){
+      drawWire(svg, aPos.x, aPos.y, gateNode.x - 30, gateNode.y - 10, getSignalValue(g.inA));
+    }
+    // Input B wire
+    if(g.inB >= 0){
+      var bPos = nodePos[g.inB];
+      if(bPos){
+        drawWire(svg, bPos.x, bPos.y, gateNode.x - 30, gateNode.y + 10, getSignalValue(g.inB));
+      }
+    }
+  });
+  
+  // Draw output wire from final gate
+  var outputGate = levelData.output - n;
+  if(outputGate >= 0 && nodePos[n + outputGate]){
+    var outPos = nodePos[n + outputGate];
+    drawWire(svg, outPos.x + 30, outPos.y, 370, 150, gateOutputs[outputGate] || 0, true);
+  }
+  
+  // Draw input switches
+  for(var i=0;i<n;i++){
+    drawSwitch(svg, nodePos[i].x, nodePos[i].y, inputs[i], levelData.inputs[i], i);
+  }
+  
+  // Draw gates
+  gates.forEach(function(g, idx){
+    var p = nodePos[n + idx];
+    drawGate(svg, p.x, p.y, g.type, gateOutputs[idx] || 0);
+  });
+  
+  // Draw output LED
+  var outVal = gateOutputs[outputGate] || 0;
+  drawOutput(svg, 370, 150, outVal);
+  
+  // Check win
+  if(outVal === 1 && !solved){ onSolve(); }
+}
+
+function getSignalValue(nodeIdx){
+  if(nodeIdx < levelData.inputs.length) return inputs[nodeIdx];
+  var gIdx = nodeIdx - levelData.inputs.length;
+  return gateOutputs[gIdx] || 0;
+}
+
+function drawWire(svg, x1, y1, x2, y2, value, isOutput){
+  var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  // Curved path
+  var midX = (x1 + x2) / 2;
+  var d = 'M ' + x1 + ' ' + y1 + ' C ' + midX + ' ' + y1 + ', ' + midX + ' ' + y2 + ', ' + x2 + ' ' + y2;
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke-width', value ? 4 : 2);
+  if(value){
+    path.setAttribute('stroke', 'var(--green)');
+    path.setAttribute('filter', 'url(#glowGreen)');
+  } else {
+    path.setAttribute('stroke', 'var(--wireOff)');
+  }
+  svg.appendChild(path);
+}
+
+function drawSwitch(svg, x, y, value, label, idx){
+  var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('style', 'cursor:pointer');
+  g.setAttribute('data-idx', idx);
+  
+  // Glow circle
+  var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  circle.setAttribute('cx', x);
+  circle.setAttribute('cy', y);
+  circle.setAttribute('r', 18);
+  circle.setAttribute('fill', value ? 'var(--on)' : 'var(--off)');
+  circle.setAttribute('stroke', value ? '#fff' : '#8899aa');
+  circle.setAttribute('stroke-width', 2);
+  if(value) circle.setAttribute('filter', 'url(#glowGreen)');
+  g.appendChild(circle);
+  
+  // Label
+  var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  text.setAttribute('x', x);
+  text.setAttribute('y', y + 5);
+  text.setAttribute('text-anchor', 'middle');
+  text.setAttribute('font-size', 16);
+  text.setAttribute('font-weight', 900);
+  text.setAttribute('fill', '#fff');
+  text.textContent = label;
+  g.appendChild(text);
+  
+  // Value indicator
+  var vText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  vText.setAttribute('x', x);
+  vText.setAttribute('y', y + 36);
+  vText.setAttribute('text-anchor', 'middle');
+  vText.setAttribute('font-size', 12);
+  vText.setAttribute('font-weight', 800);
+  vText.setAttribute('fill', value ? 'var(--green)' : 'var(--red)');
+  vText.textContent = value ? 'ON (1)' : 'OFF (0)';
+  g.appendChild(vText);
+  
+  g.onclick = function(){ toggleInput(idx); };
+  svg.appendChild(g);
+}
+
+function drawGate(svg, x, y, type, outVal){
+  var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  
+  // Gate body
+  var shape;
+  if(type === 'NOT'){
+    shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    shape.setAttribute('points', (x-25) + ',' + (y-20) + ' ' + (x+25) + ',' + y + ' ' + (x-25) + ',' + (y+20));
+  } else {
+    shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    shape.setAttribute('x', x - 30);
+    shape.setAttribute('y', y - 20);
+    shape.setAttribute('width', 60);
+    shape.setAttribute('height', 40);
+    shape.setAttribute('rx', 8);
+  }
+  shape.setAttribute('fill', outVal ? 'var(--on)' : 'var(--off)');
+  shape.setAttribute('stroke', outVal ? '#fff' : '#8899aa');
+  shape.setAttribute('stroke-width', 2);
+  if(outVal) shape.setAttribute('filter', 'url(#glowGreen)');
+  g.appendChild(shape);
+  
+  // Type text
+  var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  text.setAttribute('x', x);
+  text.setAttribute('y', y + 5);
+  text.setAttribute('text-anchor', 'middle');
+  text.setAttribute('font-size', 13);
+  text.setAttribute('font-weight', 900);
+  text.setAttribute('fill', outVal ? '#001b10' : '#fff');
+  text.textContent = type;
+  g.appendChild(text);
+  
+  // Inversion bubble for NOT/NAND/NOR
+  if(type === 'NOT' || type === 'NAND' || type === 'NOR'){
+    var bubble = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    bubble.setAttribute('cx', x + 36);
+    bubble.setAttribute('cy', y);
+    bubble.setAttribute('r', 5);
+    bubble.setAttribute('fill', outVal ? 'var(--on)' : 'var(--off)');
+    bubble.setAttribute('stroke', '#fff');
+    bubble.setAttribute('stroke-width', 1.5);
+    g.appendChild(bubble);
+  }
+  
+  svg.appendChild(g);
+}
+
+function drawOutput(svg, x, y, value){
+  var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  
+  // LED
+  var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  circle.setAttribute('cx', x);
+  circle.setAttribute('cy', y);
+  circle.setAttribute('r', 20);
+  circle.setAttribute('fill', value ? 'var(--on)' : 'var(--off)');
+  circle.setAttribute('stroke', '#fff');
+  circle.setAttribute('stroke-width', 2);
+  if(value) circle.setAttribute('filter', 'url(#glowGreen)');
+  g.appendChild(circle);
+  
+  // Text
+  var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  text.setAttribute('x', x);
+  text.setAttribute('y', y + 5);
+  text.setAttribute('text-anchor', 'middle');
+  text.setAttribute('font-size', 14);
+  text.setAttribute('font-weight', 900);
+  text.setAttribute('fill', '#fff');
+  text.textContent = value ? '1' : '0';
+  g.appendChild(text);
+  
+  var label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  label.setAttribute('x', x);
+  label.setAttribute('y', y - 28);
+  label.setAttribute('text-anchor', 'middle');
+  label.setAttribute('font-size', 11);
+  label.setAttribute('font-weight', 800);
+  label.setAttribute('fill', 'var(--muted)');
+  label.textContent = 'OUTPUT';
+  g.appendChild(label);
+  
+  svg.appendChild(g);
+}
+
+// ================= LOGIC =================
+function toggleInput(idx){
+  if(solved) return;
+  inputs[idx] = inputs[idx] ? 0 : 1;
+  moves++;
+  document.getElementById('moves').textContent = moves;
+  soundFlip();
+  computeOutputs();
+  render();
+}
+
+function onSolve(){
+  solved = true;
+  clearInterval(timerInt);
+  soundWin();
+  var stars = 1;
+  if(moves <= levelData.gates.length + 2) stars = 3;
+  else if(moves <= levelData.gates.length + 5) stars = 2;
+  
+  var currentBest = parseInt(localStorage.getItem('br_cb_best') || '0');
+  var levelKey = 'br_cb_level_' + currentLevel;
+  var prevBest = parseInt(localStorage.getItem(levelKey) || '0');
+  if(stars > prevBest){
+    localStorage.setItem(levelKey, stars);
+  }
+  
+  if(currentLevel + 1 > unlockedLevel){
+    unlockedLevel = currentLevel + 1;
+    localStorage.setItem('br_cb_unlocked', unlockedLevel);
+  }
+  
+  document.getElementById('ovTitle').textContent = '🎉 SOLVED!';
+  document.getElementById('ovText').innerHTML =
+    'લેવલ ' + currentLevel + ' પૂરું!<br>મૂવ્સ: <b>' + moves + '</b> • સમય: <b>' + fmtTime(timer) + '</b>';
+  document.getElementById('ovStars').textContent = '⭐'.repeat(stars);
+  document.getElementById('overlay').classList.add('show');
+}
+
+function nextLevel(){
+  document.getElementById('overlay').classList.remove('show');
+  if(currentLevel >= LEVELS.length){
+    showToast('🏆 બધા 15 લેવલ પૂરા!');
+    currentLevel = 1;
+  } else {
+    currentLevel++;
+  }
+  loadLevel(currentLevel);
+}
+
+function resetLevel(){
+  loadLevel(currentLevel);
+}
+
+function loadLevel(n){
+  currentLevel = n;
+  levelData = LEVELS[n - 1];
+  inputs = levelData.inputs.map(function(){ return 0; });
+  moves = 0;
+  timer = 0;
+  solved = false;
+  gateOutputs = [];
+  document.getElementById('levelNum').textContent = n;
+  document.getElementById('moves').textContent = 0;
+  document.getElementById('timer').textContent = '00:00';
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('msg').textContent = 'સ્વિચ પર ક્લિક કરો → આઉટપુટ ON કરો!';
+  computeOutputs();
+  render();
+  clearInterval(timerInt);
+  startTimer();
+  saveProgress();
+}
+
+function saveProgress(){
+  localStorage.setItem('br_cb_current', currentLevel);
+}
+function loadProgress(){
+  var saved = parseInt(localStorage.getItem('br_cb_current') || '1');
+  currentLevel = Math.min(saved, unlockedLevel);
+  if(currentLevel < 1) currentLevel = 1;
+}
+
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt = setInterval(function(){
+    if(solved) return;
+    timer++;
+    document.getElementById('timer').textContent = fmtTime(timer);
+  }, 1000);
+}
+
+function fmtTime(s){
+  var m = Math.floor(s/60), ss = s%60;
+  return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;
+}
+
+// ================= HINT / SOLVE =================
+function findSolution(){
+  // Brute force over all input combinations
+  var n = levelData.inputs.length;
+  var total = Math.pow(2, n);
+  for(var mask=0; mask<total; mask++){
+    var testInputs = [];
+    for(var i=0;i<n;i++) testInputs.push((mask >> i) & 1);
+    // Evaluate
+    var all = testInputs.slice();
+    levelData.gates.forEach(function(g){
+      var a = all[g.inA] !== undefined ? all[g.inA] : 0;
+      var b = g.inB >= 0 && all[g.inB] !== undefined ? all[g.inB] : 0;
+      all.push(evalGate(g.type, a, b));
+    });
+    if(all[levelData.output] === 1){
+      return testInputs;
+    }
+  }
+  return null;
+}
+
+function hint(){
+  if(solved) return;
+  var sol = findSolution();
+  if(!sol) return;
+  // Find first wrong input
+  for(var i=0;i<inputs.length;i++){
+    if(inputs[i] !== sol[i]){
+      inputs[i] = sol[i];
+      moves++;
+      document.getElementById('moves').textContent = moves;
+      soundFlip();
+      computeOutputs();
+      render();
+      document.getElementById('msg').textContent = '💡 સ્વિચ ' + levelData.inputs[i] + ' બદલી';
+      return;
+    }
+  }
+  document.getElementById('msg').textContent = '💡 બધા સ્વિચ સાચા છે!';
+}
+
+function showSolution(){
+  if(solved) return;
+  var sol = findSolution();
+  if(!sol) return;
+  inputs = sol.slice();
+  soundWin();
+  computeOutputs();
+  render();
+  document.getElementById('msg').textContent = '🔍 સોલ્યુશન દેખાડ્યું (-30 સ્કોર)';
+}
+
+// ================= UI BINDINGS =================
+document.getElementById('guideBtn').onclick = function(){
+  document.getElementById('guideModal').classList.add('show');
+};
+document.getElementById('guideModal').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('show');
+});
+
+// ================= BOOT =================
+loadProgress();
+loadLevel(currentLevel);
+</script>
+</body>
+</html>
