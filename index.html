@@ -22,7 +22,7 @@
     --green: #35d49a;
     --red: #ff667a;
     --purple: #a78bfa;
-    --nav-h: 64px;
+    --nav-h: 72px;
   }
   body.light {
     --bg: #e8f1f7;
@@ -37,9 +37,10 @@
     background: radial-gradient(circle at 15% 0%, #153d50 0, var(--bg) 50%, #03080e 100%);
     color: var(--text);
     min-height: 100vh;
-    padding: 12px 12px calc(var(--nav-h) + 24px);
+    padding: 14px 14px calc(var(--nav-h) + 30px);
     transition: background .3s;
     overflow-x: hidden;
+    font-size: 16px;
   }
   body.light {
     background: radial-gradient(circle at 15% 0%, #d2edf5 0, var(--bg) 55%, #cbd9e4 100%);
@@ -48,23 +49,23 @@
   /* App Header */
   .app-header {
     max-width: 1100px;
-    margin: 0 auto 14px;
+    margin: 0 auto 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
   .brand .logo-icon {
-    font-size: 28px;
-    filter: drop-shadow(0 0 12px rgba(255,201,74,.6));
+    font-size: 36px;
+    filter: drop-shadow(0 0 14px rgba(255,201,74,.7));
   }
   .brand .logo-text {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 950;
     letter-spacing: 1.5px;
     color: var(--gold);
@@ -72,20 +73,20 @@
     line-height: 1;
   }
   .brand .tagline {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 3px;
   }
 
   /* Profile Pill */
   .profile-pill {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     background: var(--panel);
     border: 2px solid var(--gold);
     border-radius: 50px;
-    padding: 4px 12px 4px 4px;
+    padding: 5px 14px 5px 5px;
     text-decoration: none;
     color: var(--text);
     box-shadow: 0 4px 15px rgba(0,0,0,.4);
@@ -93,16 +94,16 @@
   }
   .profile-pill:active { transform: scale(0.95); }
   .profile-pill img {
-    width: 34px; height: 34px;
+    width: 42px; height: 42px;
     border-radius: 50%;
     background: #1a2332;
     object-fit: cover;
     border: 2px solid var(--accent);
   }
   .profile-pill .p-name {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 800;
-    max-width: 80px;
+    max-width: 90px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -111,22 +112,22 @@
   /* Stats Strip */
   .stats-strip {
     max-width: 1100px;
-    margin: 0 auto 12px;
+    margin: 0 auto 14px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    gap: 10px;
   }
   .stat-chip {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 8px 4px;
+    border-radius: 16px;
+    padding: 12px 6px;
     text-align: center;
     transition: .2s;
   }
   .stat-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .stat-chip small { display: block; font-size: 9px; color: var(--muted); font-weight: 700; }
-  .stat-chip b { font-size: 18px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat-chip small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .stat-chip b { font-size: 22px; color: var(--accent); font-variant-numeric: tabular-nums; }
   .stat-chip.gold b { color: var(--gold); }
   .stat-chip.green b { color: var(--green); }
   .stat-chip.purple b { color: var(--purple); }
@@ -134,29 +135,29 @@
   /* Search & Quick Actions */
   .search-row {
     max-width: 1100px;
-    margin: 0 auto 10px;
+    margin: 0 auto 12px;
     display: flex;
-    gap: 8px;
+    gap: 10px;
   }
   .search-box {
     flex: 1;
     background: var(--panel);
     border: 1px solid var(--line);
     color: var(--text);
-    border-radius: 14px;
-    padding: 11px 16px;
-    font-size: 13px;
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-size: 15px;
     outline: none;
     font-family: inherit;
   }
   .search-box:focus { border-color: var(--accent); }
   .icon-btn {
-    width: 44px; height: 44px;
-    border-radius: 14px;
+    width: 52px; height: 52px;
+    border-radius: 16px;
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--text);
-    font-size: 16px;
+    font-size: 20px;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     transition: .15s;
@@ -166,11 +167,11 @@
   /* Category Tabs */
   .cat-row {
     max-width: 1100px;
-    margin: 0 auto 14px;
+    margin: 0 auto 16px;
     display: flex;
-    gap: 6px;
+    gap: 8px;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-bottom: 6px;
     scrollbar-width: none;
   }
   .cat-row::-webkit-scrollbar { display: none; }
@@ -179,9 +180,9 @@
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--muted);
-    border-radius: 20px;
-    padding: 8px 16px;
-    font-size: 12px;
+    border-radius: 22px;
+    padding: 10px 18px;
+    font-size: 13px;
     font-weight: 800;
     cursor: pointer;
     transition: .15s;
@@ -192,27 +193,27 @@
     border-color: transparent;
   }
 
-  /* Games Grid */
+  /* Games Grid - મોટા કાર્ડ */
   .games-grid {
     max-width: 1100px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
   }
   .game-card {
     position: relative;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px 8px 12px;
+    border-radius: 18px;
+    padding: 18px 10px 16px;
     text-decoration: none;
     color: var(--text);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 9px;
     text-align: center;
     transition: transform .2s, border-color .2s, box-shadow .2s;
     overflow: hidden;
@@ -234,25 +235,25 @@
   }
   .game-card:hover::before { opacity: 1; }
   .game-card .icon {
-    font-size: 38px;
+    font-size: 48px;
     line-height: 1;
     filter: drop-shadow(0 0 10px rgba(25,211,230,.45));
   }
-  .game-card .title { font-size: 13px; font-weight: 800; }
-  .game-card .desc { font-size: 10px; color: var(--muted); line-height: 1.3; }
+  .game-card .title { font-size: 15px; font-weight: 800; }
+  .game-card .desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
   .game-card .badge {
     position: absolute;
-    top: 8px; right: 8px;
-    font-size: 8px;
+    top: 10px; right: 10px;
+    font-size: 10px;
     font-weight: 900;
-    padding: 3px 6px;
-    border-radius: 8px;
+    padding: 4px 8px;
+    border-radius: 10px;
     background: var(--red);
     color: #fff;
   }
   .game-card .badge.new { background: var(--green); color: #001b10; }
   .game-card .badge.hot { background: var(--gold); color: #1a1200; }
-  .game-card .star-row { font-size: 10px; color: var(--gold); min-height: 12px; }
+  .game-card .star-row { font-size: 12px; color: var(--gold); min-height: 14px; }
 
   /* Bottom Nav Bar */
   .bottom-nav {
@@ -271,15 +272,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     color: var(--muted);
     text-decoration: none;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
     transition: .15s;
   }
   .nav-item.active { color: var(--gold); }
-  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item .nav-icon { font-size: 24px; }
 
   /* Daily Modal */
   .modal {
@@ -301,34 +302,56 @@
     padding: 22px;
     box-shadow: 0 20px 60px rgba(0,0,0,.7);
   }
-  .modal-box h3 { color: var(--gold); margin-bottom: 10px; font-size: 18px; }
+  .modal-box h3 { color: var(--gold); margin-bottom: 12px; font-size: 20px; }
 
   /* Install Banner */
   #installBanner {
     display: none;
     position: fixed;
     bottom: calc(var(--nav-h) + 10px);
-    left: 12px;
-    right: 12px;
+    left: 14px;
+    right: 14px;
     z-index: 95;
     background: linear-gradient(135deg, #102338, #153d50);
     border: 1px solid var(--gold);
-    border-radius: 16px;
-    padding: 12px 14px;
+    border-radius: 18px;
+    padding: 14px 16px;
     box-shadow: 0 8px 24px rgba(0,0,0,.6);
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
 
+  /* મોબાઇલ માટે ખાસ - 2 કોલમ મોટા કાર્ડ */
   @media (max-width: 600px) {
-    .brand .logo-text { font-size: 20px; }
-    .games-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
-    .game-card { padding: 12px 6px 10px; border-radius: 14px; }
-    .game-card .icon { font-size: 32px; }
-    .game-card .title { font-size: 11px; }
-    .game-card .desc { font-size: 9px; }
-    .stats-strip { gap: 6px; }
-    .stat-chip b { font-size: 15px; }
+    body { padding: 12px 10px calc(var(--nav-h) + 26px); }
+    .brand .logo-icon { font-size: 30px; }
+    .brand .logo-text { font-size: 22px; }
+    .brand .tagline { font-size: 10px; }
+    .profile-pill img { width: 38px; height: 38px; }
+    .profile-pill .p-name { font-size: 13px; max-width: 70px; }
+    
+    .games-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .game-card {
+      padding: 20px 10px 16px;
+      border-radius: 18px;
+      gap: 10px;
+    }
+    .game-card .icon { font-size: 52px; }
+    .game-card .title { font-size: 16px; }
+    .game-card .desc { font-size: 11px; }
+    .game-card .badge { font-size: 10px; padding: 4px 8px; }
+    
+    .stats-strip { gap: 8px; }
+    .stat-chip { padding: 10px 4px; }
+    .stat-chip small { font-size: 10px; }
+    .stat-chip b { font-size: 20px; }
+    
+    .cat-btn { padding: 10px 16px; font-size: 13px; }
+    .nav-item .nav-icon { font-size: 24px; }
+    .nav-item { font-size: 12px; }
   }
 </style>
 </head>
@@ -398,7 +421,7 @@
 <div class="modal" id="dailyModal">
   <div class="modal-box">
     <h3>📅 આજની ડેઇલી ચેલેન્જ</h3>
-    <p style="font-size:13px; line-height:1.6; color:var(--muted); margin-bottom:12px;">
+    <p style="font-size:14px; line-height:1.6; color:var(--muted); margin-bottom:12px;">
       આજે તમારા માટે ખાસ પઝલ પસંદ કરી છે! રમો અને સ્ટાર્સ કમાઓ.
     </p>
     <div id="dailyGame"></div>
@@ -408,13 +431,13 @@
 
 <!-- PWA Install Banner -->
 <div id="installBanner">
-  <div style="font-size:24px;">📲</div>
-  <div style="flex:1; font-size:12px; color:#eaf5ff; line-height:1.4;">
-    <b style="color:#ffc94a;">DRAVY LOGIC એપ ઇન્સ્ટોલ કરો</b><br>
+  <div style="font-size:28px;">📲</div>
+  <div style="flex:1; font-size:13px; color:#eaf5ff; line-height:1.5;">
+    <b style="color:#ffc94a; font-size:14px;">DRAVY LOGIC એપ ઇન્સ્ટોલ કરો</b><br>
     હોમ સ્ક્રીન પરથી સીધી ખોલો
   </div>
-  <button id="installBtn" style="background:linear-gradient(135deg,#ffc94a,#e67e22); color:#1a1200; border:none; border-radius:10px; padding:9px 14px; font-weight:900; font-size:12px; cursor:pointer; font-family:inherit;">Install</button>
-  <button id="installClose" style="background:transparent; border:none; color:#91aabd; font-size:18px; cursor:pointer;">✕</button>
+  <button id="installBtn" style="background:linear-gradient(135deg,#ffc94a,#e67e22); color:#1a1200; border:none; border-radius:12px; padding:10px 16px; font-weight:900; font-size:13px; cursor:pointer; font-family:inherit;">Install</button>
+  <button id="installClose" style="background:transparent; border:none; color:#91aabd; font-size:20px; cursor:pointer;">✕</button>
 </div>
 
 <script>
@@ -616,7 +639,6 @@ renderGames();
 
 <!-- PWA Script -->
 <script>
-  // Service Worker રજિસ્ટર કરો
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js')
@@ -625,7 +647,6 @@ renderGames();
     });
   }
 
-  // PWA Install Prompt
   var deferredPrompt = null;
   var installBanner = document.getElementById('installBanner');
   var installBtn = document.getElementById('installBtn');
