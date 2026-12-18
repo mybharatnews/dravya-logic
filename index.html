@@ -53,7 +53,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
   .brand {
     display: flex;
@@ -76,6 +76,12 @@
     font-size: 11px;
     color: var(--muted);
     margin-top: 3px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   /* Profile Pill */
@@ -193,7 +199,7 @@
     border-color: transparent;
   }
 
-  /* Games Grid - મોટા કાર્ડ */
+  /* Games Grid */
   .games-grid {
     max-width: 1100px;
     margin: 0 auto;
@@ -321,7 +327,6 @@
     gap: 12px;
   }
 
-  /* મોબાઇલ માટે ખાસ - 2 કોલમ મોટા કાર્ડ */
   @media (max-width: 600px) {
     body { padding: 12px 10px calc(var(--nav-h) + 26px); }
     .brand .logo-icon { font-size: 30px; }
@@ -366,10 +371,13 @@
       <div class="tagline">તર્ક અને બુદ્ધિની રમતો • 20+ ગેમ્સ</div>
     </div>
   </div>
-  <a href="profile.html" class="profile-pill" id="profileBtn">
-    <img id="profileAvatar" src="" alt="avatar">
-    <span class="p-name" id="profileName">Guest</span>
-  </a>
+  <div class="header-actions">
+    <a href="profile.html" class="profile-pill" id="profileBtn">
+      <img id="profileAvatar" src="" alt="avatar">
+      <span class="p-name" id="profileName">Guest</span>
+    </a>
+    <button class="icon-btn" id="shareBtn" title="Share" style="width:42px;height:42px;border-radius:50%;">📤</button>
+  </div>
 </div>
 
 <!-- Stats -->
@@ -626,6 +634,26 @@ document.getElementById('dailyBtn').onclick = function () {
     '<div><div class="title" style="font-size:15px">' + pick.title + '</div>' +
     '<div class="desc" style="margin-top:4px">' + pick.desc + '</div></div></a>';
   document.getElementById('dailyModal').classList.add('show');
+};
+
+// Share App
+document.getElementById('shareBtn').onclick = function () {
+  var shareData = {
+    title: 'DRAVY LOGIC — Ultimate Brain Games Hub',
+    text: '🧠 20+ ગેમ્સ એક જ જગ્યાએ! સુડોકુ, ચેસ, લુડો, 2048, મેઝ એસ્કેપ અને ઘણું બધું. હમણાં રમો!',
+    url: 'https://mybharatnews.github.io/dravya-logic/'
+  };
+  if (navigator.share) {
+    navigator.share(shareData).catch(function () {});
+  } else {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(shareData.url).then(function () {
+        alert('✅ લિંક કોપી થઈ ગઈ! મિત્રોને મોકલો.');
+      });
+    } else {
+      prompt('આ લિંક કોપી કરો:', shareData.url);
+    }
+  }
 };
 
 if (localStorage.getItem('dl_theme') === 'light') {
