@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>BrainRush - Balloon Pop (Kids)</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
             background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 100%);
@@ -23,9 +23,10 @@
             justify-content: space-between;
             align-items: center;
             padding: 8px 12px;
-            background: rgba(255,255,255,0.75);
+            background: rgba(255,255,255,0.85);
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             z-index: 10;
+            gap: 8px;
         }
         .back-btn {
             text-decoration: none;
@@ -36,16 +37,31 @@
             padding: 6px 12px;
             border-radius: 20px;
             box-shadow: 0 3px 0 #d4ac0d;
+            transition: .15s;
         }
-        .score-box {
-            font-size: 18px;
+        .back-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d4ac0d; }
+        
+        .hud-group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .score-box, .level-box, .timer-box, .lives-box {
+            font-size: 14px;
             font-weight: bold;
-            color: #e67e22;
+            color: #2c3e50;
             background: #fff;
-            padding: 5px 14px;
+            padding: 5px 10px;
             border-radius: 20px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            white-space: nowrap;
         }
+        .score-box { color: #e67e22; }
+        .timer-box { color: #c0392b; }
+        .level-box { color: #8e44ad; }
+        .lives-box { color: #e74c3c; letter-spacing: 1px; }
 
         /* Mode Selection */
         .mode-bar {
@@ -85,6 +101,7 @@
             align-items: center;
             gap: 10px;
             min-height: 58px;
+            z-index: 10;
         }
         .target-label {
             font-size: 15px;
@@ -99,7 +116,32 @@
             min-width: 50px;
             text-align: center;
             line-height: 1;
+            transition: transform .2s;
         }
+        .target-char.pulse { animation: targetPulse .4s; }
+        @keyframes targetPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .combo-badge {
+            position: fixed;
+            top: 130px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: linear-gradient(135deg, #ff9a00, #ff5e00);
+            color: #fff;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-weight: 900;
+            font-size: 18px;
+            box-shadow: 0 5px 20px rgba(255,94,0,.5);
+            z-index: 100;
+            transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+            pointer-events: none;
+        }
+        .combo-badge.show { transform: translateX(-50%) scale(1); }
 
         .game-area {
             position: relative;
@@ -154,6 +196,20 @@
             100% { transform: scale(2.2); opacity: 0; }
         }
 
+        .particle {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 998;
+            animation: particleAnim 0.7s forwards;
+        }
+        @keyframes particleAnim {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+
         .footer {
             padding: 6px;
             font-size: 12px;
@@ -161,21 +217,72 @@
             background: rgba(255,255,255,0.65);
             width: 100%;
             text-align: center;
+            z-index: 10;
         }
+
+        /* Game Over Overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            backdrop-filter: blur(4px);
+        }
+        .overlay.show { display: flex; }
+        .overlay-box {
+            background: #fff;
+            padding: 28px 32px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            max-width: 340px;
+            animation: popIn .35s cubic-bezier(.34,1.56,.64,1);
+        }
+        @keyframes popIn {
+            from { transform: scale(0.7); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .overlay-box h2 { color: #e74c3c; font-size: 26px; margin-bottom: 10px; }
+        .overlay-box p { color: #2c3e50; font-size: 15px; margin: 6px 0; font-weight: bold; }
+        .overlay-box .big-score { font-size: 34px; color: #e67e22; margin: 10px 0; }
+        .overlay-box button {
+            margin-top: 14px;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #f1c40f, #e67e22);
+            color: #2c3e50;
+            font-weight: 900;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 0 #b8860b;
+            transition: .15s;
+        }
+        .overlay-box button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b8860b; }
 
         @media (max-width: 400px) {
             .balloon { width: 70px; height: 86px; font-size: 24px; }
             .balloon.animal { font-size: 30px; }
             .target-char { font-size: 30px; }
             .mode-btn { font-size: 11px; padding: 5px 9px; }
+            .score-box, .level-box, .timer-box, .lives-box { font-size: 11px; padding: 4px 8px; }
         }
     </style>
 </head>
 <body>
 
     <div class="top-bar">
-        <a href="grammar.html" class="back-btn">⬅ Back</a>
-        <div class="score-box">⭐ સ્કોર: <span id="score">0</span></div>
+        <a href="index.html" class="back-btn">⬅ Back</a>
+        <div class="hud-group">
+            <div class="level-box">Lv <span id="level">1</span></div>
+            <div class="score-box">⭐ <span id="score">0</span></div>
+            <div class="timer-box">⏱ <span id="timer">60</span></div>
+            <div class="lives-box" id="lives">❤️❤️❤️❤️❤️</div>
+        </div>
     </div>
 
     <div class="mode-bar">
@@ -189,9 +296,22 @@
         <span class="target-char" id="target-char">A</span>
     </div>
 
+    <div class="combo-badge" id="comboBadge">COMBO x2</div>
+
     <div class="game-area" id="game-area"></div>
 
     <div class="footer" id="footer-text">ફુગ્ગા પર ટચ કરો અને સાચો અક્ષર/નંબર ફોડો! 🎈</div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay" id="gameOverOverlay">
+        <div class="overlay-box">
+            <h2>🎈 ગેમ ઓવર!</h2>
+            <p>તમારો સ્કોર</p>
+            <div class="big-score" id="finalScore">0</div>
+            <p>લેવલ: <span id="finalLevel">1</span></p>
+            <button onclick="restartGame()">🔁 ફરી રમો</button>
+        </div>
+    </div>
 
     <script>
         // ==================== SOUND (OFFLINE) ====================
@@ -201,36 +321,49 @@
                 try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
             }
         }
-        function playTone(freq, type, duration, vol) {
+        function playTone(freq, type, duration, vol, delay) {
             initAudio();
             if (!audioCtx) return;
-            try {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(vol || 0.25, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch(e) {}
+            setTimeout(() => {
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(vol || 0.25, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch(e) {}
+            }, delay || 0);
         }
-        function soundPop() {
-            playTone(600, 'triangle', 0.08, 0.3);
-            setTimeout(() => playTone(900, 'sine', 0.1, 0.25), 50);
+        function soundPop(combo) {
+            playTone(600 + (combo || 1) * 80, 'triangle', 0.08, 0.3);
+            playTone(900 + (combo || 1) * 80, 'sine', 0.12, 0.25, 50);
         }
         function soundWrong() {
-            playTone(200, 'sawtooth', 0.15, 0.25);
+            playTone(250, 'sawtooth', 0.2, 0.25);
+            playTone(180, 'sawtooth', 0.25, 0.2, 80);
         }
         function soundWin() {
-            playTone(523, 'sine', 0.1, 0.25);
-            setTimeout(() => playTone(659, 'sine', 0.1, 0.25), 100);
-            setTimeout(() => playTone(784, 'sine', 0.2, 0.25), 200);
+            playTone(523, 'sine', 0.12, 0.25);
+            playTone(659, 'sine', 0.12, 0.25, 100);
+            playTone(784, 'sine', 0.2, 0.25, 200);
+        }
+        function soundLevelUp() {
+            playTone(440, 'square', 0.1, 0.2);
+            playTone(554, 'square', 0.1, 0.2, 100);
+            playTone(659, 'square', 0.15, 0.2, 200);
+            playTone(880, 'square', 0.2, 0.25, 300);
+        }
+        function soundGameOver() {
+            playTone(400, 'sine', 0.2, 0.25);
+            playTone(300, 'sine', 0.25, 0.25, 200);
+            playTone(200, 'sine', 0.4, 0.25, 400);
         }
 
-        // ગુજરાતી અક્ષર/અંક અને જાનવરો માટે Speech
         function speakText(text) {
             if ('speechSynthesis' in window) {
                 try {
@@ -260,7 +393,6 @@
             animal: {
                 label: "જાનવરો",
                 footer: "જાનવરનો ફુગ્ગો શોધીને ફોડો! 🐶🐱",
-                // { name: ગુજરાતી નામ, emoji: ચિહ્ન, sound: બોલાવવાનો અવાજ }
                 items: [
                     { name: 'કૂતરો', emoji: '🐶', sound: 'ભૌ ભૌ' },
                     { name: 'બિલાડી', emoji: '🐱', sound: 'મ્યાઉ' },
@@ -282,29 +414,74 @@
         const gameArea = document.getElementById('game-area');
         const targetCharEl = document.getElementById('target-char');
         const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const timerEl = document.getElementById('timer');
+        const livesEl = document.getElementById('lives');
         const footerText = document.getElementById('footer-text');
+        const comboBadge = document.getElementById('comboBadge');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
 
         let currentMode = 'eng';
         let score = 0;
-        let currentTarget = null; // string અથવા animal object
+        let level = 1;
+        let lives = 5;
+        let combo = 0;
+        let timeLeft = 60;
+        let currentTarget = null;
         let activeBalloons = [];
         let spawnTimer = null;
+        let countdownTimer = null;
+        let comboHideTimer = null;
 
         function setMode(mode) {
             currentMode = mode;
             ['eng','guj','animal'].forEach(m => {
-                document.getElementById('mode-' + (m === 'animal' ? 'animal' : m)).classList.toggle('active', m === mode);
+                const el = document.getElementById('mode-' + m);
+                if (el) el.classList.toggle('active', m === mode);
             });
             footerText.innerText = MODES[mode].footer;
+            restartGame();
+        }
+
+        function restartGame() {
             clearInterval(spawnTimer);
+            clearInterval(countdownTimer);
             clearAllBalloons();
+            gameOverOverlay.classList.remove('show');
             score = 0;
-            scoreEl.innerText = score;
+            level = 1;
+            lives = 5;
+            combo = 0;
+            timeLeft = 60;
+            scoreEl.innerText = 0;
+            levelEl.innerText = 1;
+            timerEl.innerText = 60;
+            updateLivesUI();
             setNewTarget();
-            spawnTimer = setInterval(spawnBalloon, 1200);
+            startSpawning();
+            startCountdown();
+        }
+
+        function startSpawning() {
+            const interval = Math.max(550, 1200 - (level - 1) * 90);
+            spawnTimer = setInterval(spawnBalloon, interval);
             spawnBalloon();
             setTimeout(spawnBalloon, 300);
             setTimeout(spawnBalloon, 600);
+        }
+
+        function startCountdown() {
+            countdownTimer = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateLivesUI() {
+            livesEl.innerText = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 5 - lives));
         }
 
         function clearAllBalloons() {
@@ -323,6 +500,10 @@
 
         function setNewTarget() {
             currentTarget = randomItemFromMode(currentMode);
+            targetCharEl.classList.remove('pulse');
+            void targetCharEl.offsetWidth; // trigger reflow
+            targetCharEl.classList.add('pulse');
+
             if (currentMode === 'animal') {
                 targetCharEl.innerText = currentTarget.emoji;
                 if (MODES[currentMode].speak) speakText(currentTarget.name);
@@ -333,11 +514,17 @@
         }
 
         function spawnBalloon() {
-            if (activeBalloons.length >= 6) return;
+            if (activeBalloons.length >= 7) return;
 
-            const item = randomItemFromMode(currentMode);
+            // 70% chance target item, 30% chance random other
+            let item;
+            if (Math.random() < 0.7 && currentTarget) {
+                item = currentTarget;
+            } else {
+                item = randomItemFromMode(currentMode);
+            }
+
             const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-
             const balloon = document.createElement('div');
             balloon.className = 'balloon';
 
@@ -355,7 +542,7 @@
             const areaWidth = gameArea.clientWidth;
             const size = 90;
             const left = Math.random() * (areaWidth - size - 15) + 8;
-            const duration = 7 + Math.random() * 5;
+            const duration = Math.max(4, 8 - (level - 1) * 0.5) + Math.random() * 3;
 
             balloon.style.left = left + 'px';
             balloon.style.bottom = '-120px';
@@ -379,6 +566,22 @@
             activeBalloons = activeBalloons.filter(b => b !== balloon);
         }
 
+        function spawnParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.backgroundColor = color;
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 40 + Math.random() * 70;
+                p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 700);
+            }
+        }
+
         function handleTap(balloon) {
             initAudio();
             let isCorrect = false;
@@ -389,15 +592,39 @@
                 isCorrect = (balloon.dataset.key === currentTarget);
             }
 
+            const rect = balloon.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
             if (isCorrect) {
-                soundPop();
+                combo++;
+                soundPop(combo);
                 if (currentMode === 'animal' && currentTarget.sound) {
                     speakText(currentTarget.sound);
                 }
-                score += 10;
+                const points = 10 * (1 + Math.floor(combo / 3));
+                score += points;
                 scoreEl.innerText = score;
 
-                const rect = balloon.getBoundingClientRect();
+                // Combo badge
+                if (combo >= 3) {
+                    comboBadge.innerText = 'COMBO x' + combo + ' (+' + points + ')';
+                    comboBadge.classList.add('show');
+                    clearTimeout(comboHideTimer);
+                    comboHideTimer = setTimeout(() => comboBadge.classList.remove('show'), 900);
+                }
+
+                // Level up every 100 points
+                const newLevel = Math.floor(score / 100) + 1;
+                if (newLevel > level) {
+                    level = newLevel;
+                    levelEl.innerText = level;
+                    soundLevelUp();
+                    clearInterval(spawnTimer);
+                    startSpawning();
+                }
+
+                // Pop effect
                 const pop = document.createElement('div');
                 pop.className = 'pop-effect';
                 pop.innerText = '🎉';
@@ -406,19 +633,50 @@
                 document.body.appendChild(pop);
                 setTimeout(() => pop.remove(), 500);
 
+                spawnParticles(centerX, centerY, balloon.style.backgroundColor || '#e74c3c');
+
                 removeBalloon(balloon);
                 setNewTarget();
 
                 if (score > 0 && score % 100 === 0) soundWin();
             } else {
+                combo = 0;
                 soundWrong();
+                lives--;
+                updateLivesUI();
+
+                // Shake effect
+                balloon.style.animation = 'none';
                 balloon.style.transform = 'scale(0.9) rotate(-10deg)';
-                setTimeout(() => { balloon.style.transform = ''; }, 200);
+                setTimeout(() => {
+                    balloon.style.transform = '';
+                    balloon.style.animation = 'floatUp linear forwards';
+                }, 200);
+
+                if (lives <= 0) {
+                    endGame();
+                }
             }
+        }
+
+        function endGame() {
+            clearInterval(spawnTimer);
+            clearInterval(countdownTimer);
+            soundGameOver();
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('finalLevel').innerText = level;
+            gameOverOverlay.classList.add('show');
+            // Save best score
+            try {
+                const best = parseInt(localStorage.getItem('br_balloon_best') || '0');
+                if (score > best) localStorage.setItem('br_balloon_best', score);
+            } catch(e) {}
         }
 
         // ==================== START ====================
         setMode('eng');
     </script>
+    <script src="voice-bridge.js"></script>
+<script src="game-upgrade.js"></script>
 </body>
 </html>

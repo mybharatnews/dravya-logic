@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Room — DRAVY LOGIC</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at 15% 0%, #153d50 0, #071321 55%, #03080e 100%);
+    color: #eaf5ff; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 14px;
+  }
+  h1 { color: #ffc94a; font-size: 26px; margin-bottom: 8px; text-align: center; }
+  .sub { color: #91aabd; font-size: 13px; margin-bottom: 20px; text-align: center; }
+  .card {
+    background: #102338; border: 1px solid #29465d; border-radius: 18px;
+    padding: 22px; width: 100%; max-width: 460px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.55);
+  }
+  label { display: block; font-size: 12px; color: #91aabd; font-weight: 800; margin: 14px 0 6px; }
+  input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #29465d; background: #0a1420; color: #eaf5ff;
+    font-size: 15px; outline: none; font-family: inherit;
+  }
+  input:focus { border-color: #19d3e6; }
+  .btn {
+    width: 100%; padding: 14px; margin-top: 16px; border: none;
+    border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer;
+    font-family: inherit; transition: .2s;
+  }
+  .btn-primary { background: linear-gradient(135deg, #ffc94a, #e67e22); color: #1a1200; }
+  .btn-secondary { background: #1f3a52; color: #eaf5ff; border: 1px solid #29465d; }
+  .btn-danger { background: #ff667a; color: #fff; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .status {
+    margin-top: 16px; padding: 12px; border-radius: 12px;
+    background: #0a1420; border: 1px solid #29465d;
+    font-size: 13px; color: #cfe3ef; text-align: center; line-height: 1.6;
+  }
+  .status.ok { border-color: #35d49a; color: #35d49a; }
+  .status.err { border-color: #ff667a; color: #ff667a; }
+  .room-code {
+    font-size: 22px; font-weight: 900; color: #19d3e6; letter-spacing: 2px;
+    text-align: center; padding: 12px; background: #0a1420;
+    border: 1px dashed #19d3e6; border-radius: 12px; margin-top: 12px;
+  }
+  .audio-meter {
+    display: flex; align-items: center; gap: 10px; margin-top: 16px;
+  }
+  .audio-meter .bar {
+    flex: 1; height: 10px; background: #0a1420; border-radius: 6px;
+    overflow: hidden; border: 1px solid #29465d;
+  }
+  .audio-meter .bar div {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #35d49a, #ffc94a);
+    transition: width .08s;
+  }
+  .back-link {
+    margin-top: 18px; color: #ffc94a; text-decoration: none;
+    font-weight: 800; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎙️ Voice Room</h1>
+<div class="sub">મિત્રો સાથે ઓનલાઇન વાત કરો અને સાથે રમો</div>
+
+<div class="card">
+  <label>તમારું નામ</label>
+  <input type="text" id="nameInput" placeholder="નામ લખો..." maxlength="16">
+
+  <button class="btn btn-primary" id="createBtn">🏠 નવો રૂમ બનાવો</button>
+
+  <label>રૂમ કોડ નાખો (જો મિત્રે રૂમ બનાવ્યો હોય)</label>
+  <input type="text" id="codeInput" placeholder="દા.ત. DRAVY-4821" maxlength="12">
+
+  <button class="btn btn-secondary" id="joinBtn">🔗 રૂમમાં જોડાઓ</button>
+
+  <div id="status" class="status">એક રૂમ બનાવો અથવા કોડ નાખીને જોડાઓ</div>
+
+  <div id="roomCodeBox" style="display:none">
+    <div class="room-code" id="roomCodeText">DRAVY-XXXX</div>
+    <div style="font-size:12px;color:#91aabd;text-align:center;margin-top:6px">
+      આ કોડ તમારા મિત્રને મોકલો
+    </div>
+  </div>
+
+  <div id="callControls" style="display:none">
+    <div class="audio-meter">
+      <span style="font-size:14px">🎤</span>
+      <div class="bar"><div id="micLevel"></div></div>
+      <button class="btn" id="muteBtn" style="width:auto;margin:0;padding:8px 14px;font-size:12px;background:#1f3a52;color:#eaf5ff;border:1px solid #29465d">Mute</button>
+    </div>
+    <button class="btn btn-danger" id="leaveBtn">📞 કૉલ બંધ કરો</button>
+  </div>
+
+  <audio id="remoteAudio" autoplay></audio>
+</div>
+
+<a href="index.html" class="back-link">← હોમ પર જાઓ</a>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+  var peer = null;
+  var currentCall = null;
+  var localStream = null;
+  var muted = false;
+
+  var nameInput = document.getElementById('nameInput');
+  var codeInput = document.getElementById('codeInput');
+  var createBtn = document.getElementById('createBtn');
+  var joinBtn = document.getElementById('joinBtn');
+  var statusEl = document.getElementById('status');
+  var roomCodeBox = document.getElementById('roomCodeBox');
+  var roomCodeText = document.getElementById('roomCodeText');
+  var callControls = document.getElementById('callControls');
+  var micLevel = document.getElementById('micLevel');
+  var muteBtn = document.getElementById('muteBtn');
+  var leaveBtn = document.getElementById('leaveBtn');
+  var remoteAudio = document.getElementById('remoteAudio');
+
+  // પ્રોફાઇલમાંથી નામ ભરો
+  try {
+    var saved = JSON.parse(localStorage.getItem('dravy_profile') || '{}');
+    if (saved.name && saved.name !== 'Guest') nameInput.value = saved.name;
+  } catch (e) {}
+
+  function setStatus(msg, type) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (type ? ' ' + type : '');
+  }
+
+  function randomRoomCode() {
+    var n = Math.floor(1000 + Math.random() * 9000);
+    return 'DRAVY-' + n;
+  }
+
+  async function getMic() {
+    if (localStream) return localStream;
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    // માઇક લેવલ મીટર
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var source = ctx.createMediaStreamSource(localStream);
+    var analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    var data = new Uint8Array(analyser.frequencyBinCount);
+    function updateMeter() {
+      analyser.getByteFrequencyData(data);
+      var sum = 0;
+      for (var i = 0; i < data.length; i++) sum += data[i];
+      var avg = sum / data.length;
+      micLevel.style.width = Math.min(100, avg * 1.6) + '%';
+      requestAnimationFrame(updateMeter);
+    }
+    updateMeter();
+    return localStream;
+  }
+
+  createBtn.onclick = async function () {
+    var name = nameInput.value.trim() || 'Player';
+    try {
+      var stream = await getMic();
+      var code = randomRoomCode();
+      peer = new Peer(code, { debug: 1 });
+
+      peer.on('open', function (id) {
+        roomCodeBox.style.display = 'block';
+        roomCodeText.textContent = code;
+        setStatus('રૂમ તૈયાર છે! કોડ મિત્રને મોકલો.', 'ok');
+        callControls.style.display = 'block';
+        createBtn.disabled = true;
+        joinBtn.disabled = true;
+      });
+
+      peer.on('call', function (call) {
+        call.answer(stream);
+        currentCall = call;
+        call.on('stream', function (remoteStream) {
+          remoteAudio.srcObject = remoteStream;
+          setStatus('મિત્ર જોડાઈ ગયો! વાત કરો 🎉', 'ok');
+        });
+        call.on('close', function () {
+          setStatus('મિત્ર ડિસ્કનેક્ટ થયો', 'err');
+        });
+      });
+
+      peer.on('error', function (err) {
+        setStatus('ભૂલ: ' + err.type, 'err');
+      });
+    } catch (e) {
+      setStatus('માઇક્રોફોન પરમિશન મળી નહીં: ' + e.message, 'err');
+    }
+  };
+
+  joinBtn.onclick = async function () {
+    var code = codeInput.value.trim().toUpperCase();
+    if (!code) { setStatus('રૂમ કોડ નાખો', 'err'); return; }
+    try {
+      var stream = await getMic();
+      peer = new Peer({ debug: 1 });
+
+      peer.on('open', function () {
+        var call = peer.call(code, stream);
+        if (!call) { setStatus('રૂમ મળ્યો નહીં', 'err'); return; }
+        currentCall = call;
+        call.on('stream', function (remoteStream) {
+          remoteAudio.srcObject = remoteStream;
+          setStatus('જોડાઈ ગયા! વાત કરો 🎉', 'ok');
+          callControls.style.display = 'block';
+          createBtn.disabled = true;
+          joinBtn.disabled = true;
+        });
+        call.on('close', function () {
+          setStatus('કૉલ બંધ થયો', 'err');
+        });
+      });
+
+      peer.on('error', function (err) {
+        setStatus('ભૂલ: ' + err.type, 'err');
+      });
+    } catch (e) {
+      setStatus('માઇક્રોફોન પરમિશન મળી નહીં: ' + e.message, 'err');
+    }
+  };
+
+  muteBtn.onclick = function () {
+    if (!localStream) return;
+    muted = !muted;
+    localStream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+    muteBtn.textContent = muted ? 'Unmute' : 'Mute';
+  };
+
+  leaveBtn.onclick = function () {
+    if (currentCall) currentCall.close();
+    if (peer) peer.destroy();
+    if (localStream) localStream.getTracks().forEach(function (t) { t.stop(); });
+    localStream = null;
+    currentCall = null;
+    peer = null;
+    remoteAudio.srcObject = null;
+    callControls.style.display = 'none';
+    roomCodeBox.style.display = 'none';
+    createBtn.disabled = false;
+    joinBtn.disabled = false;
+    setStatus('કૉલ બંધ થયો');
+  };
+</script>
+<script src="voice-bridge.js"></script>
+<script src="game-upgrade.js"></script>
+</body>
+</html>

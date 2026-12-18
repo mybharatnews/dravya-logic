@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Maze Escape — DRAVY LOGIC</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #153d50 0, #071321 60%, #03080e 100%);
+    color: #eaf5ff; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 10px 20px;
+    overflow-x: hidden;
+  }
+  .top-bar {
+    width: 100%; max-width: 520px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  .back-btn {
+    text-decoration: none; color: #ffc94a; font-weight: 800; font-size: 13px;
+    background: #102338; border: 1px solid #29465d;
+    padding: 7px 14px; border-radius: 12px;
+  }
+  h1 {
+    color: #ffc94a; font-size: 22px;
+    text-shadow: 0 0 20px rgba(255,201,74,.5);
+  }
+  .sub { color: #91aabd; font-size: 12px; margin-bottom: 6px; text-align: center; }
+  #hintArrow {
+    font-size: 13px; color: #ffc94a; font-weight: 800;
+    margin-bottom: 8px; text-align: center;
+    background: rgba(16,35,56,0.7); padding: 5px 14px; border-radius: 20px;
+    border: 1px solid #29465d;
+  }
+
+  .hud {
+    width: 100%; max-width: 520px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-bottom: 8px;
+  }
+  .hud-card {
+    background: #102338; border: 1px solid #29465d; border-radius: 10px;
+    padding: 6px; text-align: center;
+  }
+  .hud-card small { display: block; font-size: 9px; color: #91aabd; font-weight: 700; }
+  .hud-card b { font-size: 16px; color: #19d3e6; font-variant-numeric: tabular-nums; }
+  .hud-card.gold b { color: #ffc94a; }
+  .hud-card.green b { color: #35d49a; }
+  .hud-card.red b { color: #ff667a; }
+
+  .canvas-wrap {
+    position: relative;
+    background: #0a1420;
+    border: 2px solid #29465d;
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.65);
+    margin-bottom: 10px;
+  }
+  canvas {
+    display: block;
+    border-radius: 10px;
+    background: #06101a;
+  }
+
+  /* સ્પષ્ટ D-Pad કંટ્રોલ */
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(3, 64px);
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .dpad button {
+    background: #102338; border: 2px solid #29465d; color: #19d3e6;
+    border-radius: 16px; font-size: 26px; font-weight: 900; cursor: pointer;
+    transition: .1s;
+    box-shadow: 0 4px 0 #071321;
+  }
+  .dpad button:active {
+    background: #19d3e6; color: #071321;
+    transform: translateY(2px); box-shadow: 0 2px 0 #071321;
+  }
+  .dpad .spacer { visibility: hidden; }
+
+  .actions {
+    display: flex; gap: 8px; margin-top: 8px;
+  }
+  .btn {
+    border: 1px solid #29465d; background: #102338; color: #eaf5ff;
+    border-radius: 12px; padding: 9px 16px; font-size: 12px; font-weight: 800;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #ffc94a, #e67e22);
+    color: #1a1200; border-color: transparent;
+  }
+
+  /* Overlay */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(7,19,33,.93);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200; backdrop-filter: blur(6px); padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .overlay-box {
+    background: #102338; border: 2px solid #ffc94a; border-radius: 22px;
+    padding: 24px; text-align: center; max-width: 340px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7);
+  }
+  .overlay-box h2 { color: #ffc94a; font-size: 24px; margin-bottom: 8px; }
+  .overlay-box p { color: #cfe3ef; font-size: 14px; margin: 6px 0; }
+  .overlay-box button {
+    margin-top: 14px; padding: 12px 24px; border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #ffc94a, #e67e22); color: #1a1200;
+    font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="back-btn">← Back</a>
+  <h1>🌀 Maze Escape</h1>
+</div>
+<div class="sub">ચાવી 🔑 લો, દુશ્મન 👾 થી બચો અને દરવાજો 🚪 ખોલો!</div>
+<div id="hintArrow">🔑 ચાવી શોધો → દરવાજો ખોલો</div>
+
+<div class="hud">
+  <div class="hud-card"><small>લેવલ</small><b id="levelText">1</b></div>
+  <div class="hud-card gold"><small>સમય</small><b id="timer">60s</b></div>
+  <div class="hud-card green"><small>રત્નો</small><b id="gems">0</b></div>
+  <div class="hud-card red"><small>ચાવી</small><b id="keyStatus">❌</b></div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="mazeCanvas" width="400" height="400"></canvas>
+</div>
+
+<div class="dpad">
+  <div class="spacer"></div>
+  <button data-dir="up">⬆️</button>
+  <div class="spacer"></div>
+  <button data-dir="left">⬅️</button>
+  <div class="spacer"></div>
+  <button data-dir="right">➡️</button>
+  <div class="spacer"></div>
+  <button data-dir="down">⬇️</button>
+  <div class="spacer"></div>
+</div>
+
+<div class="actions">
+  <button class="btn primary" id="newBtn">🔄 નવી ગેમ</button>
+</div>
+
+<div class="overlay" id="winOverlay">
+  <div class="overlay-box">
+    <h2 id="overlayTitle">🎉 લેવલ પૂરું!</h2>
+    <p id="overlayMsg">તમે મેઝમાંથી બહાર નીકળી ગયા!</p>
+    <button id="overlayBtn">આગળ વધો →</button>
+  </div>
+</div>
+
+<script>
+  // ================= SOUND =================
+  var audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.value = vol || 0.06;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  // ================= PROFILE / AVATAR =================
+  function getProfile() {
+    try { return JSON.parse(localStorage.getItem('dravy_profile') || '{}'); }
+    catch (e) { return {}; }
+  }
+  function getAvatarURL() {
+    var p = getProfile();
+    var style = p.style || 'adventurer';
+    var seed = p.seed || 'BrainRush123';
+    return 'https://api.dicebear.com/11.x/' + style + '/svg?seed=' + encodeURIComponent(seed);
+  }
+  var avatarImg = new Image();
+  avatarImg.src = getAvatarURL();
+
+  // ================= STATE =================
+  var canvas = document.getElementById('mazeCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+
+  var LEVELS = [
+    { size: 9, time: 60, enemies: 1 },
+    { size: 11, time: 75, enemies: 1 },
+    { size: 13, time: 90, enemies: 2 },
+    { size: 15, time: 110, enemies: 2 },
+    { size: 17, time: 130, enemies: 3 }
+  ];
+  var currentLevel = 0;
+  var maze = [];
+  var size = 0;
+  var cellSize = 0;
+  var visited = [];
+
+  var player = { r: 1, c: 1 };
+  var exit = { r: 1, c: 1 };
+  var keyPos = { r: 1, c: 1 };
+  var hasKey = false;
+  var gems = [];
+  var enemies = [];
+  var powerUp = null;
+  var freezeTimer = 0;
+
+  var timeLeft = 60;
+  var timerInterval = null;
+  var enemyInterval = null;
+  var gameActive = false;
+
+  var levelText = document.getElementById('levelText');
+  var timerEl = document.getElementById('timer');
+  var gemsEl = document.getElementById('gems');
+  var keyStatusEl = document.getElementById('keyStatus');
+  var hintArrow = document.getElementById('hintArrow');
+  var winOverlay = document.getElementById('winOverlay');
+
+  // ================= MAZE GENERATION =================
+  function generateMaze(n) {
+    var grid = [];
+    for (var r = 0; r < n; r++) {
+      grid[r] = [];
+      for (var c = 0; c < n; c++) grid[r][c] = 1;
+    }
+    var stack = [{ r: 1, c: 1 }];
+    grid[1][1] = 0;
+    var dirs = [[0, 2], [2, 0], [0, -2], [-2, 0]];
+
+    while (stack.length > 0) {
+      var cur = stack[stack.length - 1];
+      var shuffled = dirs.slice().sort(function () { return Math.random() - 0.5; });
+      var moved = false;
+
+      for (var i = 0; i < shuffled.length; i++) {
+        var nr = cur.r + shuffled[i][0];
+        var nc = cur.c + shuffled[i][1];
+        if (nr > 0 && nr < n - 1 && nc > 0 && nc < n - 1 && grid[nr][nc] === 1) {
+          grid[cur.r + shuffled[i][0] / 2][cur.c + shuffled[i][1] / 2] = 0;
+          grid[nr][nc] = 0;
+          stack.push({ r: nr, c: nc });
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) stack.pop();
+    }
+    grid[n - 2][n - 2] = 0;
+    return grid;
+  }
+
+  function findEmptyCell(avoidNearPlayer) {
+    var tries = 0;
+    while (tries < 200) {
+      tries++;
+      var r = 1 + Math.floor(Math.random() * (size - 2));
+      var c = 1 + Math.floor(Math.random() * (size - 2));
+      if (maze[r][c] !== 0) continue;
+      if (r === 1 && c === 1) continue;
+      if (r === size - 2 && c === size - 2) continue;
+      if (avoidNearPlayer && Math.hypot(r - player.r, c - player.c) < 4) continue;
+      return { r: r, c: c };
+    }
+    return { r: 1, c: 1 };
+  }
+
+  // ================= LEVEL SETUP =================
+  function startLevel(lvl) {
+    currentLevel = lvl;
+    var L = LEVELS[lvl];
+    size = L.size;
+    maze = generateMaze(size);
+
+    player = { r: 1, c: 1 };
+    exit = { r: size - 2, c: size - 2 };
+    hasKey = false;
+    keyStatusEl.textContent = '❌';
+    keyStatusEl.style.color = '#ff667a';
+
+    visited = [];
+    for (var r = 0; r < size; r++) {
+      visited[r] = [];
+      for (var c = 0; c < size; c++) visited[r][c] = false;
+    }
+
+    keyPos = findEmptyCell(true);
+    gems = [];
+    var gemCount = 3 + lvl;
+    for (var i = 0; i < gemCount; i++) {
+      var g = findEmptyCell(true);
+      if (!gems.some(function (x) { return x.r === g.r && x.c === g.c; })) {
+        gems.push(g);
+      }
+    }
+
+    powerUp = findEmptyCell(true);
+
+    enemies = [];
+    for (var e = 0; e < L.enemies; e++) {
+      var ep = findEmptyCell(true);
+      enemies.push({ r: ep.r, c: ep.c });
+    }
+
+    cellSize = Math.floor(W / size);
+    timeLeft = L.time;
+    timerEl.textContent = timeLeft + 's';
+    gemsEl.textContent = '0';
+    levelText.textContent = (lvl + 1);
+    freezeTimer = 0;
+    gameActive = true;
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(function () {
+      if (!gameActive) return;
+      timeLeft--;
+      timerEl.textContent = Math.max(0, timeLeft) + 's';
+      if (timeLeft <= 0) gameOver('⏰ સમય પૂરો!', 'ઝડપથી રમો!');
+    }, 1000);
+
+    clearInterval(enemyInterval);
+    enemyInterval = setInterval(moveEnemies, 500);
+
+    updateHint();
+    render();
+  }
+
+  // ================= ENEMY AI =================
+  function moveEnemies() {
+    if (!gameActive) return;
+    if (freezeTimer > 0) { freezeTimer--; render(); return; }
+
+    enemies.forEach(function (en) {
+      var dist = Math.hypot(en.r - player.r, en.c - player.c);
+      var chase = dist < 4 && Math.random() < 0.6;
+
+      var dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+      if (chase) {
+        dirs.sort(function (a, b) {
+          var da = Math.hypot(en.r + a[0] - player.r, en.c + a[1] - player.c);
+          var db = Math.hypot(en.r + b[0] - player.r, en.c + b[1] - player.c);
+          return da - db;
+        });
+      } else {
+        dirs.sort(function () { return Math.random() - 0.5; });
+      }
+
+      for (var i = 0; i < dirs.length; i++) {
+        var nr = en.r + dirs[i][0];
+        var nc = en.c + dirs[i][1];
+        if (maze[nr] && maze[nr][nc] === 0) {
+          en.r = nr; en.c = nc;
+          break;
+        }
+      }
+    });
+
+    checkCollision();
+    render();
+  }
+
+  function checkCollision() {
+    for (var i = 0; i < enemies.length; i++) {
+      if (enemies[i].r === player.r && enemies[i].c === player.c) {
+        gameOver('💀 દુશ્મન સાથે ટકરાયા!', 'ફરી પ્રયાસ કરો.');
+        return;
+      }
+    }
+  }
+
+  // ================= RENDERING =================
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. મેઝ — દીવાલ અને રસ્તો સ્પષ્ટ
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        var x = c * cellSize;
+        var y = r * cellSize;
+        if (maze[r][c] === 1) {
+          ctx.fillStyle = '#1e3a5f';
+          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.strokeStyle = '#2d5a8a';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+        } else {
+          ctx.fillStyle = visited[r][c] ? '#13344d' : '#0f2638';
+          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.fillStyle = 'rgba(25,211,230,0.15)';
+          ctx.beginPath();
+          ctx.arc(x + cellSize/2, y + cellSize/2, cellSize*0.08, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 2. દરવાજો (Exit)
+    var ex = exit.c * cellSize + cellSize / 2;
+    var ey = exit.r * cellSize + cellSize / 2;
+    ctx.save();
+    ctx.shadowColor = hasKey ? '#35d49a' : '#ff667a';
+    ctx.shadowBlur = 15;
+    ctx.font = (cellSize * 0.75) + 'px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(hasKey ? '🚪' : '🔒', ex, ey);
+    ctx.restore();
+
+    // 3. ચાવી (Key) — ચમકતી દેખાય
+    if (!hasKey) {
+      var kx = keyPos.c * cellSize + cellSize / 2;
+      var ky = keyPos.r * cellSize + cellSize / 2;
+      ctx.save();
+      ctx.shadowColor = '#ffc94a';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(255,201,74,0.25)';
+      ctx.beginPath();
+      ctx.arc(kx, ky, cellSize * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = (cellSize * 0.75) + 'px serif';
+      ctx.fillText('🔑', kx, ky);
+      ctx.restore();
+    }
+
+    // 4. રત્નો (Gems)
+    gems.forEach(function (g) {
+      ctx.font = (cellSize * 0.65) + 'px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💎', g.c * cellSize + cellSize / 2, g.r * cellSize + cellSize / 2);
+    });
+
+    // 5. પાવર-અપ (⚡)
+    if (powerUp) {
+      ctx.save();
+      ctx.shadowColor = '#19d3e6';
+      ctx.shadowBlur = 14;
+      ctx.font = (cellSize * 0.65) + 'px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚡', powerUp.c * cellSize + cellSize / 2, powerUp.r * cellSize + cellSize / 2);
+      ctx.restore();
+    }
+
+    // 6. દુશ્મનો (Enemies)
+    enemies.forEach(function (en) {
+      var dist = Math.hypot(en.r - player.r, en.c - player.c);
+      ctx.save();
+      if (dist < 4) {
+        ctx.shadowColor = '#ff667a';
+        ctx.shadowBlur = 15;
+      }
+      ctx.font = (cellSize * 0.7) + 'px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(freezeTimer > 0 ? '😴' : '👾', en.c * cellSize + cellSize / 2, en.r * cellSize + cellSize / 2);
+      ctx.restore();
+    });
+
+    // 7. ખેલાડી (Player Avatar)
+    var px = player.c * cellSize + cellSize / 2;
+    var py = player.r * cellSize + cellSize / 2;
+    var p = getProfile();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, cellSize * 0.42, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    if (avatarImg.complete && avatarImg.naturalWidth > 0) {
+      ctx.drawImage(avatarImg, px - cellSize * 0.42, py - cellSize * 0.42, cellSize * 0.84, cellSize * 0.84);
+    } else {
+      ctx.fillStyle = '#19d3e6';
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(px, py, cellSize * 0.42, 0, Math.PI * 2);
+    ctx.strokeStyle = p.color || '#19d3e6';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // ================= HINT =================
+  function updateHint() {
+    if (!hasKey) {
+      var dr = keyPos.r - player.r;
+      var dc = keyPos.c - player.c;
+      var dir = Math.abs(dr) > Math.abs(dc) ? (dr > 0 ? '⬇️ નીચે' : '⬆️ ઉપર') : (dc > 0 ? '➡️ જમણે' : '⬅️ ડાબે');
+      hintArrow.textContent = '🔑 ચાવી ' + dir + ' બાજુ છે';
+    } else {
+      hintArrow.textContent = '🚪 દરવાજો ખોલો!';
+    }
+  }
+
+  // ================= MOVEMENT =================
+  function move(dr, dc) {
+    if (!gameActive) return;
+    var nr = player.r + dr;
+    var nc = player.c + dc;
+    if (!maze[nr] || maze[nr][nc] === 1) {
+      beep(200, 0.05, 'square', 0.04);
+      return;
+    }
+
+    player.r = nr;
+    player.c = nc;
+    visited[nr][nc] = true;
+    beep(500, 0.04, 'square', 0.04);
+
+    // Key pickup
+    if (!hasKey && nr === keyPos.r && nc === keyPos.c) {
+      hasKey = true;
+      keyStatusEl.textContent = '✅';
+      keyStatusEl.style.color = '#35d49a';
+      beep(880, 0.15, 'triangle', 0.08);
+    }
+
+    // Gem pickup
+    for (var i = gems.length - 1; i >= 0; i--) {
+      if (gems[i].r === nr && gems[i].c === nc) {
+        gems.splice(i, 1);
+        gemsEl.textContent = parseInt(gemsEl.textContent) + 1;
+        beep(1000, 0.1, 'sine', 0.08);
+      }
+    }
+
+    // Power-up pickup
+    if (powerUp && powerUp.r === nr && powerUp.c === nc) {
+      powerUp = null;
+      freezeTimer = 12;
+      beep(1200, 0.2, 'sine', 0.1);
+    }
+
+    // Exit check
+    if (nr === exit.r && nc === exit.c) {
+      if (!hasKey) {
+        beep(200, 0.15, 'sawtooth', 0.1);
+        player.r -= dr;
+        player.c -= dc;
+        return;
+      }
+      winLevel();
+      return;
+    }
+
+    checkCollision();
+    updateHint();
+    render();
+  }
+
+  function winLevel() {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(enemyInterval);
+    beep(523, 0.1); setTimeout(function () { beep(659, 0.1); }, 100);
+    setTimeout(function () { beep(784, 0.2); }, 200);
+
+    document.getElementById('overlayTitle').textContent = '🎉 લેવલ પૂરું!';
+    document.getElementById('overlayMsg').textContent = 'ચાવી લઈને દરવાજો ખોલ્યો!';
+    winOverlay.classList.add('show');
+
+    if (currentLevel < LEVELS.length - 1) {
+      document.getElementById('overlayBtn').textContent = 'આગળનું લેવલ →';
+      document.getElementById('overlayBtn').onclick = function () {
+        winOverlay.classList.remove('show');
+        startLevel(currentLevel + 1);
+      };
+    } else {
+      document.getElementById('overlayBtn').textContent = '🔁 ફરી રમો';
+      document.getElementById('overlayBtn').onclick = function () {
+        winOverlay.classList.remove('show');
+        startLevel(0);
+      };
+    }
+  }
+
+  function gameOver(title, msg) {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(enemyInterval);
+    document.getElementById('overlayTitle').textContent = title;
+    document.getElementById('overlayMsg').textContent = msg;
+    document.getElementById('overlayBtn').textContent = '🔁 ફરી પ્રયાસ';
+    document.getElementById('overlayBtn').onclick = function () {
+      winOverlay.classList.remove('show');
+      startLevel(currentLevel);
+    };
+    winOverlay.classList.add('show');
+    beep(200, 0.3, 'sawtooth', 0.1);
+  }
+
+  // ================= INPUT =================
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); move(-1, 0); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); move(1, 0); }
+    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); move(0, -1); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); move(0, 1); }
+  });
+
+  document.querySelectorAll('.dpad button').forEach(function (btn) {
+    btn.onclick = function () {
+      var d = btn.dataset.dir;
+      if (d === 'up') move(-1, 0);
+      else if (d === 'down') move(1, 0);
+      else if (d === 'left') move(0, -1);
+      else if (d === 'right') move(0, 1);
+    };
+  });
+
+  document.getElementById('newBtn').onclick = function () {
+    startLevel(currentLevel);
+  };
+
+  // ================= INIT =================
+  startLevel(0);
+</script>
+<script src="voice-bridge.js"></script>
+<script src="game-upgrade.js"></script>
+</body>
+</html>

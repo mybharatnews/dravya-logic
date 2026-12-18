@@ -1,25 +1,17 @@
 {
-  "name": "DRAVY LOGIC — Brain Games",
+  "name": "DRAVY LOGIC — Ultimate Brain Games Hub",
   "short_name": "DRAVY LOGIC",
-  "description": "તર્ક અને બુદ્ધિની રમતો — 20+ ગેમ્સ એક જ જગ્યાએ",
+  "description": "તર્ક અને બુદ્ધિની રમતો • 20+ ગેમ્સ",
   "start_url": "index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#071321",
-  "theme_color": "#071321",
-  "lang": "gu",
+  "theme_color": "#ffc94a",
+  "orientation": "portrait",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%23071321'/><text x='96' y='130' font-size='110' text-anchor='middle' fill='%23ffc94a'>🧠</text></svg>",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]

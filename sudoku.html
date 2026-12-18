@@ -189,5 +189,7 @@ if(localStorage.getItem("br_theme")==="light")document.body.classList.add("light
 if(loadSaved()){document.querySelectorAll(".difficulty button").forEach(b=>b.classList.toggle("active",b.dataset.diff===currentDiff));updateStats();render();$("message").textContent="↻ Previous game restored";if(gameOver){$("overOverlay").classList.add("show")}else startTimer()}else newGame("easy");
 window.addEventListener("beforeunload",()=>{mpSend({type:"leave"});save()});
 </script>
+<script src="voice-bridge.js"></script>
+<script src="game-upgrade.js"></script>
 </body>
 </html>

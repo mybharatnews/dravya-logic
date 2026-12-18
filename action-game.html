@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Action Game - DRAVY LOGIC</title>
+<style>
+  body {
+    background: #0a0e17; color: #fff; font-family: 'Segoe UI', sans-serif;
+    margin: 0; display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 20px;
+  }
+  h1 { color: #ffb84d; margin-bottom: 10px; }
+  #gameWrap {
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 2px solid #1f2937; box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  }
+  canvas { display: block; background: #0f172a; }
+  #hud {
+    position: absolute; top: 12px; left: 12px; font-weight: 800; font-size: 16px;
+    background: rgba(0,0,0,0.5); padding: 6px 14px; border-radius: 10px;
+  }
+  #overlay {
+    position: absolute; inset: 0; background: rgba(10,14,23,0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px;
+  }
+  #overlay h2 { color: #ffb84d; margin-bottom: 10px; }
+  #overlay button {
+    margin-top: 16px; padding: 14px 32px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #ffb84d, #ff7a2f); color: #0a0e17;
+    font-weight: 800; font-size: 16px; cursor: pointer;
+  }
+  .back-link { margin-top: 18px; color: #ffb84d; text-decoration: none; font-weight: 600; }
+  .controls { margin-top: 12px; color: #9ca3af; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>⚔️ Action Runner</h1>
+  <div id="gameWrap">
+    <canvas id="game" width="420" height="560"></canvas>
+    <div id="hud">સ્કોર: <span id="score">0</span></div>
+    <div id="overlay">
+      <h2>તૈયાર છો?</h2>
+      <p>તમારા અવતારને દુશ્મનોથી બચાવો!</p>
+      <button onclick="startGame()">▶️ શરૂ કરો</button>
+    </div>
+  </div>
+  <div class="controls">⌨️ તીર કી (← →) અથવા માઉસ/ટચ થી ખસેડો</div>
+  <a href="index.html" class="back-link">← હોમ પર જાઓ</a>
+
+<script src="avatar.js"></script>
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const overlay = document.getElementById('overlay');
+
+  const W = canvas.width, H = canvas.height;
+  let player = { x: W/2, y: H-80, size: 46 };
+  let enemies = [];
+  let score = 0;
+  let running = false;
+  let spawnTimer = 0;
+  let speed = 2.5;
+  let keys = {};
+  let lastTime = 0;
+  let avatarImg = new Image();
+  avatarImg.src = getAvatarURL();
+  let mouseX = null;
+
+  document.addEventListener('keydown', e => { keys[e.key] = true; });
+  document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.clientX - rect.left) * (W / rect.width);
+  });
+  canvas.addEventListener('touchmove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
+    e.preventDefault();
+  }, { passive: false });
+
+  function startGame() {
+    player = { x: W/2, y: H-80, size: 46 };
+    enemies = [];
+    score = 0;
+    speed = 2.5;
+    spawnTimer = 0;
+    running = true;
+    overlay.style.display = 'none';
+    scoreEl.textContent = '0';
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function spawnEnemy() {
+    const types = ['🔥','💀','👾','☄️','⚡'];
+    enemies.push({
+      x: 30 + Math.random() * (W - 60),
+      y: -40,
+      size: 30 + Math.random() * 14,
+      speed: speed + Math.random() * 1.5,
+      emoji: types[Math.floor(Math.random() * types.length)],
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  function update(dt) {
+    // Player movement
+    const moveSpeed = 6;
+    if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= moveSpeed;
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += moveSpeed;
+    if (mouseX !== null) {
+      player.x += (mouseX - player.x) * 0.25;
+    }
+    player.x = Math.max(player.size/2, Math.min(W - player.size/2, player.x));
+
+    // Spawn enemies
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      spawnTimer = Math.max(250, 700 - score * 8);
+    }
+
+    // Update enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.y += e.speed * (dt / 16);
+      e.wobble += 0.05;
+      e.x += Math.sin(e.wobble) * 1.2;
+
+      // Collision
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < (e.size + player.size) / 2.6) {
+        gameOver();
+        return;
+      }
+
+      if (e.y > H + 50) {
+        enemies.splice(i, 1);
+        score++;
+        scoreEl.textContent = score;
+        speed = 2.5 + score * 0.06;
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Background grid
+    ctx.strokeStyle = 'rgba(255,184,77,0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < W; i += 40) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke();
+    }
+    for (let i = 0; i < H; i += 40) {
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
+    }
+
+    // Enemies
+    enemies.forEach(e => {
+      ctx.font = `${e.size}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.emoji, e.x, e.y);
+    });
+
+    // Player avatar
+    if (avatarImg.complete && avatarImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(avatarImg, player.x - player.size/2, player.y - player.size/2, player.size, player.size);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+      ctx.strokeStyle = getProfile().color || '#ffb84d';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffb84d';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(now - lastTime, 50);
+    lastTime = now;
+    update(dt);
+    draw();
+    if (running) requestAnimationFrame(loop);
+  }
+
+  function gameOver() {
+    running = false;
+    // Save high score
+    const p = getProfile();
+    p.totalGames = (p.totalGames || 0) + 1;
+    if (score > (p.highScore || 0)) p.highScore = score;
+    saveProfile(p);
+
+    overlay.style.display = 'flex';
+    overlay.innerHTML = `
+      <h2>💥 ગેમ ઓવર!</h2>
+      <p style="font-size:20px; margin:8px 0;">તમારો સ્કોર: <b style="color:#ffb84d;">${score}</b></p>
+      <p style="color:#9ca3af;">હાઈ સ્કોર: ${p.highScore}</p>
+      <button onclick="startGame()">🔁 ફરી રમો</button>
+    `;
+  }
+</script>
+<script src="voice-bridge.js"></script>
+<script src="game-upgrade.js"></script>
+</body>
+</html>
