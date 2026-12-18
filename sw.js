@@ -1,9 +1,11 @@
-// DRAVY LOGIC — Service Worker
-var CACHE_NAME = 'dravy-logic-v1';
+// DRAVY LOGIC — Service Worker (v2)
+var CACHE_NAME = 'dravy-logic-v2';
 
 var urlsToCache = [
   './',
   './index.html',
+  './manifest.json',
+  // Games
   './sudoku.html',
   './minesweeper.html',
   './lightsout.html',
@@ -27,6 +29,20 @@ var urlsToCache = [
   './leaderboard.html',
   './profile.html',
   './progress.html',
+  // નવી ગેમ્સ અને એક્શન
+  './maze.html',
+  './action-game.html',
+  './voice-room.html',
+  // સ્ક્રિપ્ટ્સ
+  './avatar.js',
+  './voice-bridge.js',
+  './game-upgrade.js',
+  './grammar.js',
+  './grammar-data.js',
+  './memory.js',
+  './quiz-data.js',
+  './three.min.js',
+  // આઇકન
   './icon-192.png',
   './icon-512.png'
 ];
@@ -63,7 +79,6 @@ self.addEventListener('fetch', function(event){
     caches.match(event.request).then(function(response){
       if(response) return response;
       return fetch(event.request).then(function(netResponse){
-        // નવી ફાઇલ પણ કેશ કરો
         if(netResponse && netResponse.status === 200){
           var responseClone = netResponse.clone();
           caches.open(CACHE_NAME).then(function(cache){
@@ -72,7 +87,6 @@ self.addEventListener('fetch', function(event){
         }
         return netResponse;
       }).catch(function(){
-        // ઓફલાઇન છે અને કેશમાં પણ નથી
         return caches.match('./index.html');
       });
     })
