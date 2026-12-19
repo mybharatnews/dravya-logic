@@ -24,9 +24,7 @@
       if (!canvas.width || !canvas.height) return;
 
       var ratio = canvas.width / canvas.height;
-      // મોબાઇલમાં 98% પહોળાઈ, ડેસ્કટોપમાં 600px સુધી
       var maxW = isMobile ? (vw * 0.98) : Math.min(vw * 0.9, 600);
-      // ઉપર HUD/ટાઇટલ અને નીચે કંટ્રોલ માટે જગ્યા બાદ કરો
       var maxH = vh - (isMobile ? 160 : 180);
 
       var w = maxW;
@@ -36,20 +34,34 @@
         w = h * ratio;
       }
 
-      canvas.style.width = w + 'px';
-      canvas.style.height = h + 'px';
-      canvas.style.maxWidth = '100%';
-      canvas.style.display = 'block';
-      canvas.style.margin = '0 auto';
-
-      // જો wrapper હોય તો તેને પણ ફિટ કરો
+      // જો wrapper હોય તો તેની અંદર જ ફિટ કરો
       var wrap = canvas.closest('.canvas-wrap, #gameWrap, .game-container');
       if (wrap) {
-        wrap.style.width = 'auto';
+        wrap.style.width = w + 'px';
+        wrap.style.height = h + 'px';
         wrap.style.maxWidth = '100%';
+        wrap.style.maxHeight = '100%';
         wrap.style.display = 'flex';
         wrap.style.justifyContent = 'center';
+        wrap.style.alignItems = 'center';
         wrap.style.margin = '0 auto';
+        wrap.style.position = 'relative';
+        wrap.style.overflow = 'hidden';
+
+        // કેનવાસ wrapper ને પૂરું ભરે
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = '100%';
+        canvas.style.display = 'block';
+        canvas.style.margin = '0';
+      } else {
+        // wrapper ન હોય તો સીધું ફિટ કરો
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        canvas.style.maxWidth = '100%';
+        canvas.style.display = 'block';
+        canvas.style.margin = '0 auto';
       }
     });
 
@@ -64,7 +76,6 @@
         board.style.maxHeight = '96vw';
         board.style.margin = '0 auto';
       });
-      // સેલ ફોન્ટ મોટા કરો
       document.querySelectorAll('.sudoku-board td, .sudoku-board .cell, .grid .cell, .tile').forEach(function (cell) {
         if (!cell.style.fontSize) {
           cell.style.fontSize = 'clamp(16px, 5.5vw, 30px)';
