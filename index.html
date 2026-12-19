@@ -37,7 +37,7 @@
     background: radial-gradient(circle at 15% 0%, #153d50 0, var(--bg) 50%, #03080e 100%);
     color: var(--text);
     min-height: 100vh;
-    padding: 14px 14px calc(var(--nav-h) + 30px);
+    padding: 14px 14px calc(var(--nav-h) + 90px);
     transition: background .3s;
     overflow-x: hidden;
     font-size: 16px;
@@ -261,12 +261,35 @@
   .game-card .badge.hot { background: var(--gold); color: #1a1200; }
   .game-card .star-row { font-size: 12px; color: var(--gold); min-height: 14px; }
 
+  /* Tip / Fun Fact Section (ખાલી જગ્યા ભરવા) */
+  .tip-section {
+    max-width: 1100px;
+    margin: 20px auto 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 20px;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,.3);
+  }
+  .tip-section .tip-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .tip-section .tip-text {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
   /* Bottom Nav Bar */
   .bottom-nav {
     position: fixed;
     left: 0; right: 0; bottom: 0;
     height: var(--nav-h);
-    background: rgba(16,35,56,0.95);
+    background: rgba(16,35,56,0.97);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--line);
     display: grid;
@@ -328,7 +351,7 @@
   }
 
   @media (max-width: 600px) {
-    body { padding: 12px 10px calc(var(--nav-h) + 26px); }
+    body { padding: 12px 10px calc(var(--nav-h) + 90px); }
     .brand .logo-icon { font-size: 30px; }
     .brand .logo-text { font-size: 22px; }
     .brand .tagline { font-size: 10px; }
@@ -408,6 +431,12 @@
 
 <!-- Games Grid -->
 <div class="games-grid" id="gamesGrid"></div>
+
+<!-- Tip Section (નીચેની ખાલી જગ્યા ભરવા) -->
+<div class="tip-section">
+  <div class="tip-title">💡 આજની ટિપ</div>
+  <div class="tip-text" id="tipText">રોજ એક ગેમ રમો, તમારું ધ્યાન અને યાદશક્તિ વધશે!</div>
+</div>
 
 <!-- Bottom Nav -->
 <div class="bottom-nav">
@@ -656,6 +685,17 @@ document.getElementById('shareBtn').onclick = function () {
   }
 };
 
+// Tip rotation
+var TIPS = [
+  'રોજ એક ગેમ રમો, તમારું ધ્યાન અને યાદશક્તિ વધશે!',
+  'સુડોકુ રમવાથી તર્કશક્તિ વધે છે.',
+  'દર 30 મિનિટે આંખો આરામ આપો.',
+  'પાણી પીવાનું ભૂલશો નહીં — મગજને હાઇડ્રેટેશન જોઈએ!',
+  'રોજ 10 મિનિટ ધ્યાન (મેડિટેશન) કરો.'
+];
+var tipIndex = new Date().getDate() % TIPS.length;
+document.getElementById('tipText').textContent = TIPS[tipIndex];
+
 if (localStorage.getItem('dl_theme') === 'light') {
   document.body.classList.add('light');
   document.getElementById('themeBtn').textContent = '🌙';
@@ -711,6 +751,5 @@ renderGames();
 <script src="voice-bridge.js"></script>
 <script src="game-upgrade.js"></script>
 <script src="mobile-fit.js"></script>
-</body>
 </body>
 </html>
