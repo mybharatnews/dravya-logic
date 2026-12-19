@@ -1,11 +1,8 @@
-// ================= DRAVY LOGIC — SMART AUTO-FIT FOR ALL GAMES =================
+// ================= DRAVY LOGIC — FULLSCREEN MOBILE AUTO-FIT =================
 (function () {
-  if (window.__smartFitLoaded) return;
-  window.__smartFitLoaded = true;
+  if (window.__fullFitLoaded) return;
+  window.__fullFitLoaded = true;
 
-  function isMobile() { return window.innerWidth <= 900; }
-
-  // ઝૂમ અને ડબલ-ટેપ બંધ કરો
   function lockZoom() {
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
@@ -17,19 +14,20 @@
     }, { passive: false });
   }
 
-  function fitAll() {
+  function fitEverything() {
     var vw = window.innerWidth;
     var vh = window.innerHeight;
-    var isSmall = vw <= 900;
+    var isMobile = vw <= 900;
 
-    // ------------------ 1. CANVAS ગેમ્સ (Maze, Action, Balloon વગેરે) ------------------
+    // 1. Canvas ગેમ્સને આખી સ્ક્રીન પ્રમાણે ફિટ કરો
     document.querySelectorAll('canvas').forEach(function (canvas) {
       if (!canvas.width || !canvas.height) return;
 
       var ratio = canvas.width / canvas.height;
-      // મોબાઇલમાં પહોળાઈ લગભગ આખી સ્ક્રીન, ડેસ્કટોપમાં મહત્તમ 560px
-      var maxW = isSmall ? (vw - 16) : Math.min(vw - 40, 560);
-      var maxH = vh - (isSmall ? 230 : 200);
+      // મોબાઇલમાં 98% પહોળાઈ, ડેસ્કટોપમાં 600px સુધી
+      var maxW = isMobile ? (vw * 0.98) : Math.min(vw * 0.9, 600);
+      // ઉપર HUD/ટાઇટલ અને નીચે કંટ્રોલ માટે જગ્યા બાદ કરો
+      var maxH = vh - (isMobile ? 160 : 180);
 
       var w = maxW;
       var h = w / ratio;
@@ -43,81 +41,64 @@
       canvas.style.maxWidth = '100%';
       canvas.style.display = 'block';
       canvas.style.margin = '0 auto';
+
+      // જો wrapper હોય તો તેને પણ ફિટ કરો
+      var wrap = canvas.closest('.canvas-wrap, #gameWrap, .game-container');
+      if (wrap) {
+        wrap.style.width = 'auto';
+        wrap.style.maxWidth = '100%';
+        wrap.style.display = 'flex';
+        wrap.style.justifyContent = 'center';
+        wrap.style.margin = '0 auto';
+      }
     });
 
-    // Canvas wrapper પણ ફિટ કરો
-    document.querySelectorAll('.canvas-wrap, #gameWrap').forEach(function (wrap) {
-      var c = wrap.querySelector('canvas');
-      if (!c) return;
-      wrap.style.width = 'auto';
-      wrap.style.maxWidth = '100%';
-      wrap.style.display = 'flex';
-      wrap.style.justifyContent = 'center';
-      wrap.style.margin = '0 auto 10px';
-    });
-
-    // ------------------ 2. સુડોકુ / ગ્રીડ / બોર્ડ ગેમ્સ ------------------
-    var boardSelectors = [
-      '.sudoku-board', '#sudoku-board', '.sudoku-grid', '#sudokuGrid',
-      '.board', '.grid', '.memory-grid', '.nonogram-grid',
-      '.puzzle-board', '.game-board', '#board', '#grid'
-    ];
-    document.querySelectorAll(boardSelectors.join(',')).forEach(function (board) {
-      if (board.offsetWidth === 0) return;
-      var size = Math.min(vw - (isSmall ? 20 : 60), isSmall ? 560 : 600);
-      board.style.width = size + 'px';
-      board.style.height = 'auto';
-      board.style.minHeight = size + 'px';
-      board.style.maxWidth = '100%';
-      board.style.margin = '0 auto';
-    });
-
-    // ------------------ 3. સુડોકુ સેલ / ટાઇલ ફોન્ટ મોટા કરો ------------------
-    if (isSmall) {
-      document.querySelectorAll(
-        '.sudoku-board td, .sudoku-board .cell, .sudoku-grid .cell, ' +
-        '.grid .cell, .tile, .cell'
-      ).forEach(function (cell) {
+    // 2. સુડોકુ / ગ્રીડ બોર્ડને મોબાઇલમાં મોટું કરો
+    if (isMobile) {
+      document.querySelectorAll('.sudoku-board, #sudoku-board, .sudoku-grid, .grid, .board, .memory-grid').forEach(function (board) {
+        if (board.offsetWidth === 0) return;
+        var size = Math.min(vw * 0.96, 560);
+        board.style.width = size + 'px';
+        board.style.height = size + 'px';
+        board.style.maxWidth = '96vw';
+        board.style.maxHeight = '96vw';
+        board.style.margin = '0 auto';
+      });
+      // સેલ ફોન્ટ મોટા કરો
+      document.querySelectorAll('.sudoku-board td, .sudoku-board .cell, .grid .cell, .tile').forEach(function (cell) {
         if (!cell.style.fontSize) {
           cell.style.fontSize = 'clamp(16px, 5.5vw, 30px)';
         }
       });
     }
 
-    // ------------------ 4. D-Pad અને કંટ્રોલ બટન મોટા કરો ------------------
-    if (isSmall) {
-      document.querySelectorAll('.dpad button').forEach(function (b) {
-        b.style.width = '72px';
-        b.style.height = '72px';
-        b.style.fontSize = '30px';
-      });
+    // 3. D-pad બટન મોટા કરો (મોબાઇલમાં)
+    if (isMobile) {
       document.querySelectorAll('.dpad').forEach(function (d) {
         d.style.gridTemplateColumns = 'repeat(3, 72px)';
         d.style.gridTemplateRows = 'repeat(3, 72px)';
+        d.style.gap = '8px';
       });
-    }
-
-    // ------------------ 5. સામાન્ય બોડી પેડિંગ ------------------
-    if (isSmall) {
-      document.body.style.paddingLeft = '8px';
-      document.body.style.paddingRight = '8px';
+      document.querySelectorAll('.dpad button').forEach(function (b) {
+        b.style.fontSize = '30px';
+        b.style.width = '72px';
+        b.style.height = '72px';
+      });
     }
   }
 
   function init() {
-    if (isMobile()) lockZoom();
-    fitAll();
-    setTimeout(fitAll, 100);
-    setTimeout(fitAll, 300);
-    setTimeout(fitAll, 700);
-    setTimeout(fitAll, 1200);
+    if (window.innerWidth <= 900) lockZoom();
+    fitEverything();
+    setTimeout(fitEverything, 100);
+    setTimeout(fitEverything, 300);
+    setTimeout(fitEverything, 600);
+    setTimeout(fitEverything, 1000);
   }
 
-  window.addEventListener('resize', function () {
-    fitAll();
-  });
+  window.addEventListener('resize', fitEverything);
   window.addEventListener('orientationchange', function () {
-    setTimeout(fitAll, 300);
+    setTimeout(fitEverything, 300);
   });
 
   if (document.readyState === 'loading') {
