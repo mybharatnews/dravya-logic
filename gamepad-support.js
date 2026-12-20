@@ -35,21 +35,20 @@
     if (!el) return;
     const opts = { bubbles: true, cancelable: true, view: window, clientX: cursorX, clientY: cursorY };
     el.dispatchEvent(new MouseEvent('mousemove', opts));
-    try { el.dispatchEvent(new PointerEvent('pointerdown', { ...opts, pointerId: 1, pointerType: 'mouse' })); } catch(e){}
+    try { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', clientX: cursorX, clientY: cursorY })); } catch(e){}
     el.dispatchEvent(new MouseEvent('mousedown', opts));
-    try { el.dispatchEvent(new PointerEvent('pointerup', { ...opts, pointerId: 1, pointerType: 'mouse' })); } catch(e){}
+    try { el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', clientX: cursorX, clientY: cursorY })); } catch(e){}
     el.dispatchEvent(new MouseEvent('mouseup', opts));
     el.dispatchEvent(new MouseEvent('click', opts));
   }
 
   function fireKey(key) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
-    setTimeout(() => {
+    setTimeout(function () {
       document.dispatchEvent(new KeyboardEvent('keyup', { key: key, bubbles: true }));
     }, 80);
   }
 
-  // સ્ક્રીન પરના ડાયરેક્શન બટન પર ક્લિક કરો
   function clickDirButton(dir) {
     const map = {
       ArrowUp: ['▲', '⬆', 'up'],
@@ -62,7 +61,7 @@
     for (const btn of buttons) {
       const text = (btn.textContent || '').trim();
       const dataDir = (btn.getAttribute('data-dir') || '').toLowerCase();
-      if (labels.some(l => text.includes(l) || dataDir.includes(l.toLowerCase()))) {
+      if (labels.some(function (l) { return text.includes(l) || dataDir.includes(l.toLowerCase()); })) {
         btn.click();
         return true;
       }
@@ -77,7 +76,7 @@
       clickDirButton(dir);
       lastDir = dir;
       clearInterval(repeatInterval);
-      repeatInterval = setInterval(() => {
+      repeatInterval = setInterval(function () {
         if (lastDir) {
           fireKey(lastDir);
           clickDirButton(lastDir);
@@ -98,63 +97,61 @@
       if (pressed && !buttonState[index]) {
         buttonState[index] = true;
         action();
-        setTimeout(() => { buttonState[index] = false; }, 280);
+        setTimeout(function () { buttonState[index] = false; }, 280);
       }
       break;
     }
   }
 
   function poll() {
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  let dir = '';
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let dir = '';
 
-  for (const gp of pads) {
-    if (!gp || !gp.connected) continue;
+    for (const gp of pads) {
+      if (!gp || !gp.connected) continue;
 
-    const ax = gp.axes[0] || 0;
-    const ay = gp.axes[1] || 0;
+      const ax = gp.axes[0] || 0;
+      const ay = gp.axes[1] || 0;
 
-    // 1. Left Stick થી ફક્ત કર્સર ખસેડો (અવતાર નહીં)
-    if (Math.abs(ax) > DEADZONE) cursorX += ax * 14;
-    if (Math.abs(ay) > DEADZONE) cursorY += ay * 14;
-    cursorX = Math.max(0, Math.min(window.innerWidth, cursorX));
-    cursorY = Math.max(0, Math.min(window.innerHeight, cursorY));
-    updateCursor();
+      if (Math.abs(ax) > DEADZONE) cursorX += ax * 14;
+      if (Math.abs(ay) > DEADZONE) cursorY += ay * 14;
+      cursorX = Math.max(0, Math.min(window.innerWidth, cursorX));
+      cursorY = Math.max(0, Math.min(window.innerHeight, cursorY));
+      updateCursor();
 
-    // 2. ફક્ત D-Pad થી તીર કી (અવતાર/મેઝ ખસેડવા)
-    if (gp.buttons[14]?.pressed) dir = 'ArrowLeft';
-    else if (gp.buttons[15]?.pressed) dir = 'ArrowRight';
-    else if (gp.buttons[12]?.pressed) dir = 'ArrowUp';
-    else if (gp.buttons[13]?.pressed) dir = 'ArrowDown';
+      if (gp.buttons[14] && gp.buttons[14].pressed) dir = 'ArrowLeft';
+      else if (gp.buttons[15] && gp.buttons[15].pressed) dir = 'ArrowRight';
+      else if (gp.buttons[12] && gp.buttons[12].pressed) dir = 'ArrowUp';
+      else if (gp.buttons[13] && gp.buttons[13].pressed) dir = 'ArrowDown';
 
-    break;
+      break;
+    }
+
+    handleDirection(dir);
+
+    checkButton(0, function () { clickAtCursor(); fireKey('Enter'); });
+    checkButton(1, function () { fireKey('Escape'); });
+    checkButton(2, function () { fireKey('h'); });
+    checkButton(3, function () { fireKey('r'); });
+    checkButton(4, function () { fireKey('z'); });
+    checkButton(5, function () { fireKey('s'); });
+    checkButton(8, function () { fireKey('m'); });
+    checkButton(9, function () { fireKey(' '); });
+
+    requestAnimationFrame(poll);
   }
 
-  handleDirection(dir);
-
-  // 3. બટન એક્શન્સ
-  checkButton(0, () => { clickAtCursor(); fireKey('Enter'); }); // A
-  checkButton(1, () => fireKey('Escape'));                     // B
-  checkButton(2, () => fireKey('h'));                          // X
-  checkButton(3, () => fireKey('r'));                          // Y
-  checkButton(4, () => fireKey('z'));                          // LB
-  checkButton(5, () => fireKey('s'));                          // RB
-  checkButton(8, () => fireKey('m'));                          // Select
-  checkButton(9, () => fireKey(' '));                          // Start
-
-  requestAnimationFrame(poll);
-}
-
-  window.addEventListener('gamepadconnected', () => {
+  window.addEventListener('gamepadconnected', function () {
     createCursor();
     cursorEl.style.display = 'block';
     updateCursor();
   });
-  window.addEventListener('gamepaddisconnected', () => {
+
+  window.addEventListener('gamepaddisconnected', function () {
     if (cursorEl) cursorEl.style.display = 'none';
   });
 
-  window.addEventListener('load', () => {
+  window.addEventListener('load', function () {
     createCursor();
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {

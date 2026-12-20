@@ -1,59 +1,125 @@
+
 <!DOCTYPE html>
-<html>
-<head><title>Icon Maker</title>
-<style>body{background:#111;display:flex;flex-direction:column;align-items:center;gap:20px;padding:30px;font-family:sans-serif;color:#fff}
-canvas{background:#071321;border-radius:20px;border:2px solid #ffc94a}
-button{padding:12px 24px;background:#35d49a;border:none;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer}
-a{color:#19d3e6;text-decoration:none;font-size:14px;padding:10px 20px;border:2px solid #19d3e6;border-radius:8px}</style>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRAVY LOGIC Icon Maker</title>
+
+<style>
+body {
+  background: #111;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 20px;
+}
+canvas {
+  display: block;
+  margin: 20px auto;
+  max-width: 90%;
+  height: auto;
+  border: 2px solid #ffc94a;
+  border-radius: 15px;
+}
+button {
+  display: block;
+  margin: 15px auto;
+  padding: 15px 25px;
+  background: #35d49a;
+  border: none;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
 </head>
+
 <body>
-<h2>DRAVY LOGIC Icon Maker</h2>
+
+<h2>DRAVY LOGIC ICON MAKER</h2>
+
 <canvas id="c192" width="192" height="192"></canvas>
-<a id="dl192" download="icon-192.png">⬇️ Download icon-192.png</a>
+<button onclick="downloadPNG('c192','icon-192.png')">
+DOWNLOAD 192 ICON
+</button>
+
 <canvas id="c512" width="512" height="512"></canvas>
-<a id="dl512" download="icon-512.png">⬇️ Download icon-512.png</a>
+<button onclick="downloadPNG('c512','icon-512.png')">
+DOWNLOAD 512 ICON
+</button>
+
+<p id="status">Ready to generate icons</p>
+
 <script>
-function drawIcon(id){
-  var c = document.getElementById(id);
-  var ctx = c.getContext('2d');
-  var size = c.width;
-  // Background gradient
-  var grad = ctx.createLinearGradient(0, 0, size, size);
-  grad.addColorStop(0, '#0a1a2a');
-  grad.addColorStop(1, '#102338');
+function drawIcon(id) {
+  const canvas = document.getElementById(id);
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+
+  const grad = ctx.createLinearGradient(0,0,size,size);
+  grad.addColorStop(0,'#0a1a2a');
+  grad.addColorStop(1,'#102338');
+
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  // Glow circle
+  ctx.fillRect(0,0,size,size);
+
   ctx.beginPath();
-  ctx.arc(size/2, size/2, size*0.38, 0, Math.PI*2);
-  ctx.fillStyle = 'rgba(255, 201, 74, 0.15)';
+  ctx.arc(size/2,size/2,size*0.38,0,Math.PI*2);
+  ctx.fillStyle = 'rgba(255,201,74,0.15)';
   ctx.fill();
-  // Brain emoji
-  ctx.font = (size*0.5) + 'px serif';
+
+  ctx.font = size*0.5+'px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('🧠', size/2, size*0.42);
-  // DRAVY text
-  ctx.font = 'bold ' + (size*0.11) + 'px "Segoe UI", sans-serif';
+  ctx.fillText('🧠',size/2,size*0.42);
+
+  ctx.font = 'bold '+size*0.11+'px Arial';
   ctx.fillStyle = '#ffc94a';
-  ctx.fillText('DRAVY', size/2, size*0.72);
-  ctx.font = 'bold ' + (size*0.09) + 'px "Segoe UI", sans-serif';
+  ctx.fillText('DRAVY',size/2,size*0.72);
+
+  ctx.font = 'bold '+size*0.09+'px Arial';
   ctx.fillStyle = '#19d3e6';
-  ctx.fillText('LOGIC', size/2, size*0.84);
+  ctx.fillText('LOGIC',size/2,size*0.84);
 }
+
+function downloadPNG(id,filename) {
+  const canvas = document.getElementById(id);
+  const status = document.getElementById('status');
+
+  try {
+    canvas.toBlob(function(blob) {
+      if (!blob) {
+        status.innerText = 'ERROR: PNG generation failed!';
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      status.innerText = filename + ' download started!';
+
+      setTimeout(function() {
+        URL.revokeObjectURL(url);
+      }, 5000);
+
+    },'image/png');
+
+  } catch(error) {
+    status.innerText = 'ERROR: ' + error.message;
+  }
+}
+
 drawIcon('c192');
 drawIcon('c512');
-
-document.getElementById('dl192').onclick = function(){
-  this.href = document.getElementById('c192').toDataURL('image/png');
-};
-document.getElementById('dl512').onclick = function(){
-  this.href = document.getElementById('c512').toDataURL('image/png');
-};
 </script>
-<script src="voice-bridge.js"></script>
-<script src="game-upgrade.js"></script>
-<script src="mobile-fit.js"></script>
-<script src="gamepad-support.js"></script>
+
 </body>
 </html>
