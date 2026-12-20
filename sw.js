@@ -1,5 +1,6 @@
 // ================= DRAVY LOGIC — AUTO-UPDATING SERVICE WORKER =================
-const CACHE_NAME = 'dravy-logic-v' + Date.now(); // દર વખતે નવું નામ બનશે
+const CACHE_NAME = 'dravy-logic-v' + Date.now();
+
 const ASSETS_TO_CACHE = [
   'index.html',
   'action-game.html',
@@ -18,14 +19,24 @@ const ASSETS_TO_CACHE = [
   'icon-512.png'
 ];
 
-// 1. ઇન્સ્ટોલ થાય ત્યારે નવી ફાઇલો કેશ કરો
+// 1. ઇન્સ્ટોલ થાય ત્યારે ફાઇલો અલગ-અલગ કેશ કરો (એક ન મળે તો બાકીની ચાલુ રહે)
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(ASSETS_TO_CACHE).catch(err => {
-        console.warn('Some assets failed to cache:', err);
-      });
-    }).then(() => self.skipWaiting()) // તરત જ નવો SW એક્ટિવ કરો
+      return Promise.all(
+        ASSETS_TO_CACHE.map(url =>
+          fetch(url)
+            .then(res => {
+              if (res && res.status === 200) {
+                return cache.put(url, res);
+              }
+            })
+            .catch(() => {
+              console.warn('Skipped missing asset:', url);
+            })
+        )
+      );
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -36,18 +47,17 @@ self.addEventListener('activate', event => {
       return Promise.all(
         keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
       );
-    }).then(() => self.clients.claim()) // બધા ટૅબ પર તરત લાગુ કરો
+    }).then(() => self.clients.claim())
   );
 });
 
-// 3. ફેચ વખતે Network-First સ્ટ્રેટેજી (હંમેશા નવી ફાઇલ લોડ કરે)
+// 3. ફેચ વખતે Network-First (હંમેશા નવી ફાઇલ લોડ કરે)
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        // નવો રિસ્પોન્સ મળે તો કેશમાં અપડેટ કરો
         if (response && response.status === 200) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then(cache => {
@@ -57,7 +67,6 @@ self.addEventListener('fetch', event => {
         return response;
       })
       .catch(() => {
-        // ઇન્ટરનેટ ન હોય તો કેશમાંથી આપો
         return caches.match(event.request);
       })
   );
