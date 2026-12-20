@@ -4,10 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#071321">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="DRAVY LOGIC">
 <title>DRAVY LOGIC — Ultimate Brain Games Hub</title>
 <link rel="manifest" href="manifest.json">
 <style>
@@ -22,7 +18,7 @@
     --green: #35d49a;
     --red: #ff667a;
     --purple: #a78bfa;
-    --nav-h: 72px;
+    --nav-h: 64px;
   }
   body.light {
     --bg: #e8f1f7;
@@ -37,10 +33,9 @@
     background: radial-gradient(circle at 15% 0%, #153d50 0, var(--bg) 50%, #03080e 100%);
     color: var(--text);
     min-height: 100vh;
-    padding: 14px 14px calc(var(--nav-h) + 24px);
+    padding: 12px 12px calc(var(--nav-h) + 24px);
     transition: background .3s;
     overflow-x: hidden;
-    font-size: 16px;
   }
   body.light {
     background: radial-gradient(circle at 15% 0%, #d2edf5 0, var(--bg) 55%, #cbd9e4 100%);
@@ -49,7 +44,7 @@
   /* App Header */
   .app-header {
     max-width: 1100px;
-    margin: 0 auto 16px;
+    margin: 0 auto 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -58,14 +53,14 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
   .brand .logo-icon {
-    font-size: 36px;
-    filter: drop-shadow(0 0 14px rgba(255,201,74,.7));
+    font-size: 28px;
+    filter: drop-shadow(0 0 12px rgba(255,201,74,.6));
   }
   .brand .logo-text {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 950;
     letter-spacing: 1.5px;
     color: var(--gold);
@@ -73,26 +68,20 @@
     line-height: 1;
   }
   .brand .tagline {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--muted);
-    margin-top: 3px;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    margin-top: 2px;
   }
 
   /* Profile Pill */
   .profile-pill {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background: var(--panel);
     border: 2px solid var(--gold);
     border-radius: 50px;
-    padding: 5px 14px 5px 5px;
+    padding: 4px 12px 4px 4px;
     text-decoration: none;
     color: var(--text);
     box-shadow: 0 4px 15px rgba(0,0,0,.4);
@@ -100,16 +89,16 @@
   }
   .profile-pill:active { transform: scale(0.95); }
   .profile-pill img {
-    width: 42px; height: 42px;
+    width: 34px; height: 34px;
     border-radius: 50%;
     background: #1a2332;
     object-fit: cover;
     border: 2px solid var(--accent);
   }
   .profile-pill .p-name {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 800;
-    max-width: 90px;
+    max-width: 80px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -118,22 +107,22 @@
   /* Stats Strip */
   .stats-strip {
     max-width: 1100px;
-    margin: 0 auto 14px;
+    margin: 0 auto 12px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
   .stat-chip {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 12px 6px;
+    border-radius: 14px;
+    padding: 8px 4px;
     text-align: center;
     transition: .2s;
   }
   .stat-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .stat-chip small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
-  .stat-chip b { font-size: 22px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat-chip small { display: block; font-size: 9px; color: var(--muted); font-weight: 700; }
+  .stat-chip b { font-size: 18px; color: var(--accent); font-variant-numeric: tabular-nums; }
   .stat-chip.gold b { color: var(--gold); }
   .stat-chip.green b { color: var(--green); }
   .stat-chip.purple b { color: var(--purple); }
@@ -141,29 +130,29 @@
   /* Search & Quick Actions */
   .search-row {
     max-width: 1100px;
-    margin: 0 auto 12px;
+    margin: 0 auto 10px;
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
   .search-box {
     flex: 1;
     background: var(--panel);
     border: 1px solid var(--line);
     color: var(--text);
-    border-radius: 16px;
-    padding: 14px 18px;
-    font-size: 15px;
+    border-radius: 14px;
+    padding: 11px 16px;
+    font-size: 13px;
     outline: none;
     font-family: inherit;
   }
   .search-box:focus { border-color: var(--accent); }
   .icon-btn {
-    width: 52px; height: 52px;
-    border-radius: 16px;
+    width: 44px; height: 44px;
+    border-radius: 14px;
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--text);
-    font-size: 20px;
+    font-size: 16px;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     transition: .15s;
@@ -173,11 +162,11 @@
   /* Category Tabs */
   .cat-row {
     max-width: 1100px;
-    margin: 0 auto 16px;
+    margin: 0 auto 14px;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     overflow-x: auto;
-    padding-bottom: 6px;
+    padding-bottom: 4px;
     scrollbar-width: none;
   }
   .cat-row::-webkit-scrollbar { display: none; }
@@ -186,9 +175,9 @@
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--muted);
-    border-radius: 22px;
-    padding: 10px 18px;
-    font-size: 13px;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     transition: .15s;
@@ -204,22 +193,22 @@
     max-width: 1100px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 10px;
   }
   .game-card {
     position: relative;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 18px 10px 16px;
+    border-radius: 16px;
+    padding: 14px 8px 12px;
     text-decoration: none;
     color: var(--text);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 9px;
+    gap: 7px;
     text-align: center;
     transition: transform .2s, border-color .2s, box-shadow .2s;
     overflow: hidden;
@@ -241,86 +230,32 @@
   }
   .game-card:hover::before { opacity: 1; }
   .game-card .icon {
-    font-size: 48px;
+    font-size: 38px;
     line-height: 1;
     filter: drop-shadow(0 0 10px rgba(25,211,230,.45));
   }
-  .game-card .title { font-size: 15px; font-weight: 800; }
-  .game-card .desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .game-card .title { font-size: 13px; font-weight: 800; }
+  .game-card .desc { font-size: 10px; color: var(--muted); line-height: 1.3; }
   .game-card .badge {
     position: absolute;
-    top: 10px; right: 10px;
-    font-size: 10px;
+    top: 8px; right: 8px;
+    font-size: 8px;
     font-weight: 900;
-    padding: 4px 8px;
-    border-radius: 10px;
+    padding: 3px 6px;
+    border-radius: 8px;
     background: var(--red);
     color: #fff;
   }
   .game-card .badge.new { background: var(--green); color: #001b10; }
   .game-card .badge.hot { background: var(--gold); color: #1a1200; }
-  .game-card .star-row { font-size: 12px; color: var(--gold); min-height: 14px; }
+  .game-card .star-row { font-size: 10px; color: var(--gold); min-height: 12px; }
 
-  /* Quick Play Section */
-  .quick-play {
-    max-width: 1100px;
-    margin: 20px auto 0;
-    text-align: center;
-  }
-  .quick-play .qp-title {
-    font-size: 14px;
-    font-weight: 900;
-    color: var(--gold);
-    margin-bottom: 10px;
-  }
-  .qp-btns {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  .qp-btn {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 16px;
-    color: var(--text);
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 800;
-    transition: .15s;
-  }
-  .qp-btn:active { transform: scale(0.95); border-color: var(--accent); }
-
-  /* Tip Section */
-  .tip-section {
-    max-width: 1100px;
-    margin: 18px auto 10px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 16px 20px;
-    text-align: center;
-    box-shadow: 0 6px 18px rgba(0,0,0,.3);
-  }
-  .tip-section .tip-title {
-    font-size: 14px;
-    font-weight: 900;
-    color: var(--gold);
-    margin-bottom: 6px;
-  }
-  .tip-section .tip-text {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.7;
-  }
-
-  /* Bottom Nav Bar */
+  /* Bottom Nav Bar (Mobile App feel) */
   .bottom-nav {
     position: fixed;
     left: 0; right: 0; bottom: 0;
     height: var(--nav-h);
-    background: rgba(16,35,56,0.97);
+    background: rgba(16,35,56,0.95);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--line);
     display: grid;
@@ -332,15 +267,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     color: var(--muted);
     text-decoration: none;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 800;
     transition: .15s;
   }
   .nav-item.active { color: var(--gold); }
-  .nav-item .nav-icon { font-size: 24px; }
+  .nav-item .nav-icon { font-size: 20px; }
 
   /* Daily Modal */
   .modal {
@@ -362,52 +297,17 @@
     padding: 22px;
     box-shadow: 0 20px 60px rgba(0,0,0,.7);
   }
-  .modal-box h3 { color: var(--gold); margin-bottom: 12px; font-size: 20px; }
-
-  /* Install Banner */
-  #installBanner {
-    display: none;
-    position: fixed;
-    bottom: calc(var(--nav-h) + 10px);
-    left: 14px;
-    right: 14px;
-    z-index: 95;
-    background: linear-gradient(135deg, #102338, #153d50);
-    border: 1px solid var(--gold);
-    border-radius: 18px;
-    padding: 14px 16px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.6);
-    align-items: center;
-    gap: 12px;
-  }
+  .modal-box h3 { color: var(--gold); margin-bottom: 10px; font-size: 18px; }
 
   @media (max-width: 600px) {
-    body { padding: 12px 10px calc(var(--nav-h) + 26px); }
-    .brand .logo-icon { font-size: 30px; }
-    .brand .logo-text { font-size: 22px; }
-    .brand .tagline { font-size: 10px; }
-    .profile-pill img { width: 38px; height: 38px; }
-    .profile-pill .p-name { font-size: 13px; max-width: 70px; }
-    .games-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-    .game-card {
-      padding: 20px 10px 16px;
-      border-radius: 18px;
-      gap: 10px;
-    }
-    .game-card .icon { font-size: 52px; }
-    .game-card .title { font-size: 16px; }
-    .game-card .desc { font-size: 11px; }
-    .game-card .badge { font-size: 10px; padding: 4px 8px; }
-    .stats-strip { gap: 8px; }
-    .stat-chip { padding: 10px 4px; }
-    .stat-chip small { font-size: 10px; }
-    .stat-chip b { font-size: 20px; }
-    .cat-btn { padding: 10px 16px; font-size: 13px; }
-    .nav-item .nav-icon { font-size: 24px; }
-    .nav-item { font-size: 12px; }
+    .brand .logo-text { font-size: 20px; }
+    .games-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+    .game-card { padding: 12px 6px 10px; border-radius: 14px; }
+    .game-card .icon { font-size: 32px; }
+    .game-card .title { font-size: 11px; }
+    .game-card .desc { font-size: 9px; }
+    .stats-strip { gap: 6px; }
+    .stat-chip b { font-size: 15px; }
   }
 </style>
 </head>
@@ -422,13 +322,10 @@
       <div class="tagline">તર્ક અને બુદ્ધિની રમતો • 20+ ગેમ્સ</div>
     </div>
   </div>
-  <div class="header-actions">
-    <a href="profile.html" class="profile-pill" id="profileBtn">
-      <img id="profileAvatar" src="" alt="avatar">
-      <span class="p-name" id="profileName">Guest</span>
-    </a>
-    <button class="icon-btn" id="shareBtn" title="Share" style="width:42px;height:42px;border-radius:50%;">📤</button>
-  </div>
+  <a href="profile.html" class="profile-pill" id="profileBtn">
+    <img id="profileAvatar" src="" alt="avatar">
+    <span class="p-name" id="profileName">Guest</span>
+  </a>
 </div>
 
 <!-- Stats -->
@@ -460,23 +357,6 @@
 <!-- Games Grid -->
 <div class="games-grid" id="gamesGrid"></div>
 
-<!-- Quick Play Section -->
-<div class="quick-play">
-  <div class="qp-title">⚡ ઝડપી રમત</div>
-  <div class="qp-btns">
-    <a href="sudoku.html" class="qp-btn">🧩 સુડોકુ</a>
-    <a href="2048.html" class="qp-btn">🔢 2048</a>
-    <a href="maze.html" class="qp-btn">🌀 મેઝ</a>
-    <a href="balloon.html" class="qp-btn">🎈 બલૂન</a>
-  </div>
-</div>
-
-<!-- Tip Section -->
-<div class="tip-section">
-  <div class="tip-title">💡 આજની ટિપ</div>
-  <div class="tip-text" id="tipText">રોજ એક ગેમ રમો, તમારું ધ્યાન અને યાદશક્તિ વધશે!</div>
-</div>
-
 <!-- Bottom Nav -->
 <div class="bottom-nav">
   <a href="index.html" class="nav-item active">
@@ -497,23 +377,12 @@
 <div class="modal" id="dailyModal">
   <div class="modal-box">
     <h3>📅 આજની ડેઇલી ચેલેન્જ</h3>
-    <p style="font-size:14px; line-height:1.6; color:var(--muted); margin-bottom:12px;">
+    <p style="font-size:13px; line-height:1.6; color:var(--muted); margin-bottom:12px;">
       આજે તમારા માટે ખાસ પઝલ પસંદ કરી છે! રમો અને સ્ટાર્સ કમાઓ.
     </p>
     <div id="dailyGame"></div>
     <button class="cat-btn" style="width:100%; margin-top:12px;" onclick="document.getElementById('dailyModal').classList.remove('show')">બંધ કરો</button>
   </div>
-</div>
-
-<!-- PWA Install Banner -->
-<div id="installBanner">
-  <div style="font-size:28px;">📲</div>
-  <div style="flex:1; font-size:13px; color:#eaf5ff; line-height:1.5;">
-    <b style="color:#ffc94a; font-size:14px;">DRAVY LOGIC એપ ઇન્સ્ટોલ કરો</b><br>
-    હોમ સ્ક્રીન પરથી સીધી ખોલો
-  </div>
-  <button id="installBtn" style="background:linear-gradient(135deg,#ffc94a,#e67e22); color:#1a1200; border:none; border-radius:12px; padding:10px 16px; font-weight:900; font-size:13px; cursor:pointer; font-family:inherit;">Install</button>
-  <button id="installClose" style="background:transparent; border:none; color:#91aabd; font-size:20px; cursor:pointer;">✕</button>
 </div>
 
 <script>
@@ -704,37 +573,6 @@ document.getElementById('dailyBtn').onclick = function () {
   document.getElementById('dailyModal').classList.add('show');
 };
 
-// Share App
-document.getElementById('shareBtn').onclick = function () {
-  var shareData = {
-    title: 'DRAVY LOGIC — Ultimate Brain Games Hub',
-    text: '🧠 20+ ગેમ્સ એક જ જગ્યાએ! સુડોકુ, ચેસ, લુડો, 2048, મેઝ એસ્કેપ અને ઘણું બધું. હમણાં રમો!',
-    url: 'https://mybharatnews.github.io/dravya-logic/'
-  };
-  if (navigator.share) {
-    navigator.share(shareData).catch(function () {});
-  } else {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareData.url).then(function () {
-        alert('✅ લિંક કોપી થઈ ગઈ! મિત્રોને મોકલો.');
-      });
-    } else {
-      prompt('આ લિંક કોપી કરો:', shareData.url);
-    }
-  }
-};
-
-// Tip rotation
-var TIPS = [
-  'રોજ એક ગેમ રમો, તમારું ધ્યાન અને યાદશક્તિ વધશે!',
-  'સુડોકુ રમવાથી તર્કશક્તિ વધે છે.',
-  'દર 30 મિનિટે આંખો આરામ આપો.',
-  'પાણી પીવાનું ભૂલશો નહીં — મગજને હાઇડ્રેટેશન જોઈએ!',
-  'રોજ 10 મિનિટ ધ્યાન (મેડિટેશન) કરો.'
-];
-var tipIndex = new Date().getDate() % TIPS.length;
-document.getElementById('tipText').textContent = TIPS[tipIndex];
-
 if (localStorage.getItem('dl_theme') === 'light') {
   document.body.classList.add('light');
   document.getElementById('themeBtn').textContent = '🌙';
@@ -743,52 +581,9 @@ if (localStorage.getItem('dl_theme') === 'light') {
 updateStats();
 renderGames();
 </script>
-
-<!-- PWA Script -->
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js')
-        .then(function () { console.log('✅ Service Worker registered'); })
-        .catch(function (err) { console.log('SW error:', err); });
-    });
-  }
-
-  var deferredPrompt = null;
-  var installBanner = document.getElementById('installBanner');
-  var installBtn = document.getElementById('installBtn');
-  var installClose = document.getElementById('installClose');
-
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
-    if (localStorage.getItem('dl_install_closed') !== '1') {
-      installBanner.style.display = 'flex';
-    }
-  });
-
-  installBtn.onclick = function () {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.then(function (choice) {
-      if (choice.outcome === 'accepted') console.log('✅ App installed');
-      deferredPrompt = null;
-      installBanner.style.display = 'none';
-    });
-  };
-
-  installClose.onclick = function () {
-    installBanner.style.display = 'none';
-    localStorage.setItem('dl_install_closed', '1');
-  };
-
-  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-    installBanner.style.display = 'none';
-  }
-</script>
-
 <script src="voice-bridge.js"></script>
 <script src="game-upgrade.js"></script>
 <script src="mobile-fit.js"></script>
+<script src="gamepad-support.js"></script>
 </body>
 </html>
