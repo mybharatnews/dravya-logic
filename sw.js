@@ -1,5 +1,5 @@
 // DRAVY LOGIC — Service Worker
-var CACHE_NAME = 'dravy-logic-v1';
+var CACHE_NAME = 'dravy-logic-v5';
 
 var urlsToCache = [
   './',
