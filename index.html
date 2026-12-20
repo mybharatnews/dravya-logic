@@ -299,6 +299,26 @@
   }
   .modal-box h3 { color: var(--gold); margin-bottom: 10px; font-size: 18px; }
 
+  /* Install Button */
+  #installBtn {
+    position: fixed;
+    bottom: 76px;
+    right: 14px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #ffc94a, #ff7a2f);
+    color: #0a0e17;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.45);
+    cursor: pointer;
+    z-index: 9998;
+  }
+
   /* મોબાઇલમાં ફુલસ્ક્રીન ફિટ */
   @media (max-width: 600px) {
     body {
@@ -402,6 +422,9 @@
     <button class="cat-btn" style="width:100%; margin-top:12px;" onclick="document.getElementById('dailyModal').classList.remove('show')">બંધ કરો</button>
   </div>
 </div>
+
+<!-- Install App Button -->
+<button id="installBtn">⬇️ Install App</button>
 
 <script>
 // ================= GAME LIST =================
@@ -593,6 +616,33 @@ if (localStorage.getItem('dl_theme') === 'light') {
 
 updateStats();
 renderGames();
+
+// ================= INSTALL BUTTON LOGIC =================
+let deferredPrompt = null;
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (installBtn) installBtn.style.display = 'flex';
+});
+
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      console.log('App installed');
+    }
+    deferredPrompt = null;
+    installBtn.style.display = 'none';
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  if (installBtn) installBtn.style.display = 'none';
+});
 </script>
 <script src="voice-bridge.js"></script>
 <script src="game-upgrade.js"></script>
@@ -614,3 +664,4 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 </body>
+</html>
