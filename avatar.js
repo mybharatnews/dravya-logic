@@ -1,7 +1,6 @@
-
 // ======================================================
 // DRAVY LOGIC — ADVANCED MASTER PROFILE ENGINE
-// Version 2.0 | Old profile data compatible
+// Version 3.0 | Custom Photo + Old profile data compatible
 // ======================================================
 
 (function () {
@@ -26,6 +25,9 @@
     color: '#ffb84d',
     highScore: 0,
     totalGames: 0,
+
+    // કસ્ટમ ફોટો વાપરવો હોય તો true રાખો (ડિફોલ્ટ: true)
+    customPhoto: true,
 
     // Advanced profile fields
     xp: 0,
@@ -66,6 +68,9 @@
     p.games = p.games && typeof p.games === 'object' ? p.games : {};
     p.achievements = Array.isArray(p.achievements) ? p.achievements : [];
 
+    // જૂના ડેટામાં customPhoto ન હોય તો true (કસ્ટમ ફોટો) રાખો
+    p.customPhoto = (p.customPhoto === undefined) ? true : !!p.customPhoto;
+
     p.level = Math.floor(p.xp / 100) + 1;
 
     return p;
@@ -83,7 +88,6 @@
 
   function saveProfile(profile) {
     try {
-      // જૂના અને નવા બંને પ્રકારના fields જાળવો.
       var current = getProfile();
       var updated = cleanProfile(Object.assign({}, current, profile || {}));
 
@@ -100,10 +104,16 @@
     }
   }
 
+  // અવતારનું URL મેળવો
   function getAvatarURL(profile) {
     var p = cleanProfile(profile || getProfile());
-    var bg = p.color.replace('#', '');
 
+    if (p.customPhoto) {
+      return 'my-avatar.png'; // અગાઉ 'my-avatar.jpg' હતું
+    }
+
+    // 2. નહીંતર DiceBear એવતાર વાપરો
+    var bg = p.color.replace('#', '');
     return 'https://api.dicebear.com/11.x/' + p.style +
       '/svg?seed=' + encodeURIComponent(p.seed) +
       '&backgroundColor=' + bg;
@@ -136,7 +146,6 @@
     }
   }
 
-  // દરેક ગેમમાંથી આ function call કરવાનું રહેશે.
   function recordGame(gameId, result) {
     result = result || {};
 
