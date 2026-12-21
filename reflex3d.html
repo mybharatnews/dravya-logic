@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Highway Legends 3D — Realistic SUV Driving</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -79,6 +79,21 @@
             opacity: 0; transition: opacity 0.25s ease;
         }
         .speed-vignette.active { opacity: 1; }
+
+        /* ગેમ રમતી વખતે Voice બટન છુપાવો */
+        body.playing #voiceBtn,
+        body.playing .voice-btn,
+        body.playing [id*="voice"],
+        body.playing .voice-fab {
+            display: none !important;
+        }
+
+        /* મોબાઇલમાં કંટ્રોલ પેનલ ઓવરલેપ ન થાય */
+        @media (max-width: 600px) {
+            #hud-screen .pointer-auto {
+                padding-bottom: 6px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -265,7 +280,7 @@
                     <span class="font-display text-[10px] text-slate-200 pr-2">BOOST</span>
                 </div>
 
-                <!-- Realistic Driving Cockpit Controls -->
+                <!-- Cockpit Controls -->
                 <div class="w-full max-w-5xl flex items-end justify-between gap-2 px-1 sm:px-3 pointer-auto">
                     <div class="flex items-center gap-2">
                         <button id="ctrl-left" class="cockpit-btn w-14 h-16 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-white">
@@ -509,7 +524,7 @@
         const canvas = document.getElementById('game-canvas');
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87ceeb);
-        scene.fog = new THREE.FogExp2(0x9bd3ea, 0.0055);
+        scene.fog = new THREE.FogExp2(0x9bd3ea, 0.004);
 
         const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 340);
         camera.position.set(0, 3.9, 9.0);
@@ -519,11 +534,15 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
 
-        scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x4d7c0f, 1.15));
-        const sun = new THREE.DirectionalLight(0xfffbeb, 1.45);
+        scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x4d7c0f, 1.25));
+        const sun = new THREE.DirectionalLight(0xfffbeb, 1.55);
         sun.position.set(28, 45, 22);
         sun.castShadow = true;
+        sun.shadow.mapSize.width = 2048;
+        sun.shadow.mapSize.height = 2048;
         scene.add(sun);
 
         const ROAD_W = 16.5, ROAD_LIMIT = 6.6;
@@ -582,9 +601,9 @@
         buildProps();
 
         // ============================================================
-        // ADVANCED SCULPTED 3D SUV BUILDER
+        // ADVANCED SCULPTED 3D SUV BUILDER (REALISTIC LOOK)
         // ============================================================
-        function createExtrudedProfile(points, width, material, bevel = 0.08) {
+        function createExtrudedProfile(points, width, material, bevel = 0.09) {
             const shape = new THREE.Shape();
             shape.moveTo(points[0][0], points[0][1]);
             for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
@@ -594,7 +613,7 @@
                 bevelEnabled: true,
                 bevelThickness: bevel,
                 bevelSize: bevel * 0.8,
-                bevelSegments: 4
+                bevelSegments: 5
             });
             geo.translate(0, 0, -width / 2);
             geo.rotateY(Math.PI / 2);
@@ -611,28 +630,29 @@
 
             const paintMat = new THREE.MeshStandardMaterial({
                 color: colorHex,
-                metalness: 0.78,
-                roughness: 0.17
+                metalness: 0.88,
+                roughness: 0.12,
+                envMapIntensity: 1.3
             });
             const trimMat = new THREE.MeshStandardMaterial({
                 color: 0x0b1120,
-                metalness: 0.4,
-                roughness: 0.6
+                metalness: 0.45,
+                roughness: 0.55
             });
             const chromeMat = new THREE.MeshStandardMaterial({
                 color: 0xe2e8f0,
-                metalness: 0.95,
-                roughness: 0.12
+                metalness: 0.96,
+                roughness: 0.1
             });
             const glassMat = new THREE.MeshStandardMaterial({
                 color: 0x08101e,
-                metalness: 0.92,
-                roughness: 0.05
+                metalness: 0.94,
+                roughness: 0.04
             });
             const drlMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
             const brakeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-            const tireMat = new THREE.MeshStandardMaterial({ color: 0x0e1014, roughness: 0.9 });
-            const alloyMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.9, roughness: 0.2 });
+            const tireMat = new THREE.MeshStandardMaterial({ color: 0x0e1014, roughness: 0.92 });
+            const alloyMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.92, roughness: 0.18 });
 
             const specs = {
                 scorpio:    { w: 1.94, len: 4.68, rail: true,  spare: false, bar: false, slope: 0.22 },
@@ -644,7 +664,7 @@
 
             const shadow = new THREE.Mesh(
                 new THREE.PlaneGeometry(s.w + 0.6, s.len + 0.5),
-                new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36 })
+                new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 })
             );
             shadow.rotation.x = -Math.PI / 2;
             shadow.position.y = 0.03;
@@ -770,9 +790,9 @@
                 tire.castShadow = true;
                 const rim = new THREE.Mesh(rimGeo, alloyMat);
                 spinGroup.add(tire, rim);
-                for (let a = 0; a < 3; a++) {
+                for (let a = 0; a < 6; a++) {
                     const spoke = new THREE.Mesh(spokeGeo, trimMat);
-                    spoke.rotation.x = (a * Math.PI) / 3;
+                    spoke.rotation.x = (a * Math.PI) / 6;
                     spinGroup.add(spoke);
                 }
                 pivot.add(spinGroup);
@@ -1042,6 +1062,7 @@
         function setMode(mode) {
             stopHorn();
             gameMode = mode;
+            document.body.classList.toggle('playing', mode === 'playing');
             document.getElementById('menu-screen').classList.toggle('hidden', mode !== 'menu');
             document.getElementById('garage-screen').classList.toggle('hidden', mode !== 'garage');
             document.getElementById('hud-screen').classList.toggle('hidden', mode !== 'playing');
@@ -1332,9 +1353,11 @@
             requestAnimationFrame(animate);
         };
     </script>
-<script src="voice-bridge.js"></script>
-<script src="game-upgrade.js"></script>
-<script src="mobile-fit.js"></script>
-<script src="gamepad-support.js"></script>
+
+    <!-- DRAVY LOGIC Universal Scripts -->
+    <script src="voice-bridge.js"></script>
+    <script src="game-upgrade.js"></script>
+    <script src="mobile-fit.js"></script>
+    <script src="gamepad-support.js"></script>
 </body>
 </html>
