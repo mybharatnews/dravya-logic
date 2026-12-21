@@ -1,132 +1,134 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="gu">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Cyber Rail 3D - Neon Lane Runner</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #05020e; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #fff; }
-    #game-canvas { display: block; width: 100%; height: 100%; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Cyber Rail 3D — Advanced Neon Runner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #05020e; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #fff; }
+  #game-canvas { display: block; width: 100%; height: 100%; }
 
-    /* HUD */
-    #hud {
-      position: fixed; top: 0; left: 0; width: 100%; padding: 16px 24px;
-      display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10;
-    }
-    .hud-group { display: flex; flex-direction: column; gap: 6px; }
-    .hud-card {
-      background: rgba(10, 6, 26, 0.72);
-      border: 1px solid rgba(0, 240, 255, 0.4);
-      border-radius: 10px;
-      padding: 8px 16px;
-      backdrop-filter: blur(6px);
-      box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
-    }
-    .hud-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; opacity: 0.85; }
-    .hud-value { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.7); }
-    .hud-value.gold { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.7); }
-    .hud-value.pink { color: #ff2e97; text-shadow: 0 0 10px rgba(255, 46, 151, 0.7); }
+  /* HUD */
+  #hud {
+    position: fixed; top: 0; left: 0; width: 100%; padding: 14px 18px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+  }
+  .hud-group { display: flex; flex-direction: column; gap: 6px; }
+  .hud-card {
+    background: rgba(10, 6, 26, 0.72);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    border-radius: 10px;
+    padding: 7px 14px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+  }
+  .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; opacity: 0.85; }
+  .hud-value { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.7); }
+  .hud-value.gold { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.7); }
+  .hud-value.pink { color: #ff2e97; text-shadow: 0 0 10px rgba(255, 46, 151, 0.7); }
 
-    .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-    .hud-controls { display: flex; gap: 8px; pointer-events: auto; }
-    .icon-btn {
-      background: rgba(10, 6, 26, 0.8); border: 1px solid rgba(0, 240, 255, 0.5);
-      color: #00f0ff; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700;
-      cursor: pointer; transition: 0.15s;
-    }
-    .icon-btn:hover { background: rgba(0, 240, 255, 0.2); box-shadow: 0 0 12px rgba(0, 240, 255, 0.5); }
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .hud-controls { display: flex; gap: 8px; pointer-events: auto; }
+  .icon-btn {
+    background: rgba(10, 6, 26, 0.8); border: 1px solid rgba(0, 240, 255, 0.5);
+    color: #00f0ff; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: 0.15s;
+  }
+  .icon-btn:hover { background: rgba(0, 240, 255, 0.2); box-shadow: 0 0 12px rgba(0, 240, 255, 0.5); }
 
-    /* Active Power-ups */
-    #powerups-bar {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 12px; z-index: 10; pointer-events: none;
-    }
-    .pu-pill {
-      display: flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px;
-      background: rgba(10, 6, 26, 0.85);
-      border: 1.5px solid #fff;
-      font-size: 12px; font-weight: 700; letter-spacing: 0.8px;
-      box-shadow: 0 0 14px rgba(255,255,255,0.25);
-    }
-    .pu-pill.magnet { border-color: #ff2e97; color: #ff85c0; }
-    .pu-pill.shield { border-color: #00f0ff; color: #80f8ff; }
-    .pu-pill.double { border-color: #ffd700; color: #ffe866; }
-    .pu-bar { width: 60px; height: 6px; background: rgba(255,255,255,0.18); border-radius: 3px; overflow: hidden; }
-    .pu-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
-    .pu-pill.magnet .pu-fill { background: #ff2e97; }
-    .pu-pill.shield .pu-fill { background: #00f0ff; }
-    .pu-pill.double .pu-fill { background: #ffd700; }
+  /* Power-ups Bar */
+  #powerups-bar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; z-index: 10; pointer-events: none;
+  }
+  .pu-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(10, 6, 26, 0.85);
+    border: 1.5px solid #fff;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+    box-shadow: 0 0 14px rgba(255,255,255,0.25);
+  }
+  .pu-pill.magnet { border-color: #ff2e97; color: #ff85c0; }
+  .pu-pill.shield { border-color: #00f0ff; color: #80f8ff; }
+  .pu-pill.double { border-color: #ffd700; color: #ffe866; }
+  .pu-pill.slowmo { border-color: #a78bfa; color: #d8c8ff; }
+  .pu-bar { width: 60px; height: 6px; background: rgba(255,255,255,0.18); border-radius: 3px; overflow: hidden; }
+  .pu-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
+  .pu-pill.magnet .pu-fill { background: #ff2e97; }
+  .pu-pill.shield .pu-fill { background: #00f0ff; }
+  .pu-pill.double .pu-fill { background: #ffd700; }
+  .pu-pill.slowmo .pu-fill { background: #a78bfa; }
 
-    /* Overlays */
-    .overlay {
-      position: fixed; inset: 0; display: flex; flex-direction: column;
-      justify-content: center; align-items: center;
-      background: radial-gradient(circle at center, rgba(16, 6, 40, 0.72), rgba(4, 2, 12, 0.92));
-      backdrop-filter: blur(5px);
-      z-index: 20; transition: opacity 0.25s;
-    }
-    .overlay.hidden { opacity: 0; pointer-events: none; }
-    .title {
-      font-size: clamp(36px, 6vw, 68px); font-weight: 900; letter-spacing: 4px;
-      text-transform: uppercase;
-      background: linear-gradient(90deg, #00f0ff, #ff2e97, #ffd700);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      text-shadow: 0 0 30px rgba(0, 240, 255, 0.35);
-      margin-bottom: 10px; text-align: center;
-    }
-    .subtitle {
-      font-size: 15px; color: #b8d8ff; letter-spacing: 2px; margin-bottom: 28px;
-      text-transform: uppercase; opacity: 0.9; text-align: center;
-    }
-    .panel {
-      background: rgba(12, 8, 32, 0.85);
-      border: 1px solid rgba(0, 240, 255, 0.45);
-      border-radius: 16px;
-      padding: 24px 32px;
-      margin-bottom: 24px;
-      min-width: 280px;
-      box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
-      text-align: center;
-    }
-    .stat-row {
-      display: flex; justify-content: space-between; gap: 28px;
-      font-size: 16px; margin: 8px 0; color: #d6e9ff;
-    }
-    .stat-row strong { color: #00f0ff; font-size: 18px; }
-    .stat-row strong.gold { color: #ffd700; }
-    .controls-grid {
-      display: grid; grid-template-columns: repeat(2, auto); gap: 8px 18px;
-      font-size: 13px; color: #b8d8ff; text-align: left;
-    }
-    .key {
-      display: inline-block; padding: 2px 7px; border-radius: 5px;
-      background: rgba(0, 240, 255, 0.15); border: 1px solid rgba(0, 240, 255, 0.5);
-      color: #fff; font-weight: 700; font-size: 12px;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #00f0ff, #ff2e97);
-      color: #060212; border: none; border-radius: 999px;
-      padding: 14px 44px; font-size: 18px; font-weight: 900; letter-spacing: 2px;
-      text-transform: uppercase; cursor: pointer;
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
-      transition: transform 0.15s, box-shadow 0.15s;
-    }
-    .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 34px rgba(255, 46, 151, 0.75); }
-    .btn-primary:active { transform: scale(0.97); }
-    #new-best-badge {
-      display: none; background: #ffd700; color: #120800; font-weight: 900;
-      padding: 4px 12px; border-radius: 999px; font-size: 12px; letter-spacing: 1px;
-      margin-bottom: 12px; box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
-    }
-    #speed-lines {
-      position: fixed; inset: 0; pointer-events: none; z-index: 5;
-      background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.18) 100%);
-      opacity: 0; transition: opacity 0.2s;
-    }
-  </style>
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    background: radial-gradient(circle at center, rgba(16, 6, 40, 0.72), rgba(4, 2, 12, 0.92));
+    backdrop-filter: blur(5px);
+    z-index: 20; transition: opacity 0.25s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .title {
+    font-size: clamp(32px, 5.5vw, 60px); font-weight: 900; letter-spacing: 4px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #00f0ff, #ff2e97, #ffd700);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 30px rgba(0, 240, 255, 0.35);
+    margin-bottom: 8px; text-align: center;
+  }
+  .subtitle {
+    font-size: 13px; color: #b8d8ff; letter-spacing: 2px; margin-bottom: 20px;
+    text-transform: uppercase; opacity: 0.9; text-align: center;
+  }
+  .panel {
+    background: rgba(12, 8, 32, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    border-radius: 16px;
+    padding: 18px 24px;
+    margin-bottom: 18px;
+    min-width: 260px;
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+    text-align: center;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between; gap: 28px;
+    font-size: 14px; margin: 6px 0; color: #d6e9ff;
+  }
+  .stat-row strong { color: #00f0ff; font-size: 16px; }
+  .stat-row strong.gold { color: #ffd700; }
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(2, auto); gap: 6px 16px;
+    font-size: 12px; color: #b8d8ff; text-align: left;
+  }
+  .key {
+    display: inline-block; padding: 2px 6px; border-radius: 5px;
+    background: rgba(0, 240, 255, 0.15); border: 1px solid rgba(0, 240, 255, 0.5);
+    color: #fff; font-weight: 700; font-size: 11px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #00f0ff, #ff2e97);
+    color: #060212; border: none; border-radius: 999px;
+    padding: 12px 38px; font-size: 16px; font-weight: 900; letter-spacing: 2px;
+    text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 34px rgba(255, 46, 151, 0.75); }
+  .btn-primary:active { transform: scale(0.97); }
+  #new-best-badge {
+    display: none; background: #ffd700; color: #120800; font-weight: 900;
+    padding: 4px 12px; border-radius: 999px; font-size: 12px; letter-spacing: 1px;
+    margin-bottom: 10px; box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+  }
+  #speed-lines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.18) 100%);
+    opacity: 0; transition: opacity 0.2s;
+  }
+</style>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -140,21 +142,21 @@
         <div class="hud-value" id="hud-score">0</div>
       </div>
       <div style="display:flex; gap:8px;">
-        <div class="hud-card" style="padding:6px 12px;">
+        <div class="hud-card" style="padding:5px 10px;">
           <div class="hud-label">Coins</div>
-          <div class="hud-value gold" style="font-size:18px;" id="hud-coins">0</div>
+          <div class="hud-value gold" style="font-size:16px;" id="hud-coins">0</div>
         </div>
-        <div class="hud-card" style="padding:6px 12px;">
+        <div class="hud-card" style="padding:5px 10px;">
           <div class="hud-label">Mult</div>
-          <div class="hud-value pink" style="font-size:18px;" id="hud-mult">x1</div>
+          <div class="hud-value pink" style="font-size:16px;" id="hud-mult">x1</div>
         </div>
       </div>
     </div>
 
     <div class="hud-right">
-      <div class="hud-card" style="text-align:right; padding:6px 14px;">
+      <div class="hud-card" style="text-align:right; padding:5px 12px;">
         <div class="hud-label">Best</div>
-        <div class="hud-value gold" style="font-size:18px;" id="hud-best">0</div>
+        <div class="hud-value gold" style="font-size:16px;" id="hud-best">0</div>
       </div>
       <div class="hud-controls">
         <button class="icon-btn" id="btn-mute" title="Mute/Unmute Audio">🔊 SFX</button>
@@ -169,14 +171,15 @@
   <!-- Start Overlay -->
   <div class="overlay" id="start-overlay">
     <div class="title">Cyber Rail 3D</div>
-    <div class="subtitle">Neon Subway Runner • Three.js Edition</div>
+    <div class="subtitle">Advanced Neon Runner • Custom Avatar Edition</div>
     <div class="panel">
       <div class="controls-grid">
-        <div><span class="key">A</span> / <span class="key">D</span> or <span class="key">←</span> <span class="key">→</span></div><div>Switch Lanes</div>
-        <div><span class="key">W</span> / <span class="key">↑</span> / <span class="key">Space</span></div><div>Jump Over Barriers</div>
-        <div><span class="key">S</span> / <span class="key">↓</span></div><div>Slide / Fast Drop</div>
-        <div><span class="key">P</span> / <span class="key">Esc</span></div><div>Pause Game</div>
+        <div><span class="key">A</span>/<span class="key">D</span> or <span class="key">←</span><span class="key">→</span></div><div>Switch Lanes</div>
+        <div><span class="key">W</span>/<span class="key">↑</span>/<span class="key">Space</span></div><div>Jump (Double Jump!)</div>
+        <div><span class="key">S</span>/<span class="key">↓</span></div><div>Slide / Fast Drop</div>
+        <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause Game</div>
         <div>Swipe</div><div>Mobile Touch Controls</div>
+        <div>🎮</div><div>Gamepad Supported</div>
       </div>
     </div>
     <button class="btn-primary" id="btn-start">Start Run</button>
@@ -184,14 +187,14 @@
 
   <!-- Pause Overlay -->
   <div class="overlay hidden" id="pause-overlay">
-    <div class="title" style="font-size:46px;">Paused</div>
+    <div class="title" style="font-size:42px;">Paused</div>
     <button class="btn-primary" id="btn-resume">Resume</button>
   </div>
 
   <!-- Game Over Overlay -->
   <div class="overlay hidden" id="gameover-overlay">
     <div id="new-best-badge">★ NEW HIGH SCORE ★</div>
-    <div class="title" style="font-size:50px;">Run Terminated</div>
+    <div class="title" style="font-size:44px;">Run Terminated</div>
     <div class="panel">
       <div class="stat-row"><span>Score</span><strong id="go-score">0</strong></div>
       <div class="stat-row"><span>Best Score</span><strong class="gold" id="go-best">0</strong></div>
@@ -207,7 +210,7 @@
   <script>
   (() => {
     // ==========================================
-    // 1. AUDIO ENGINE (Web Audio API Synthesizer)
+    // 1. AUDIO ENGINE
     // ==========================================
     const AudioSys = {
       ctx: null,
@@ -250,7 +253,7 @@
     };
 
     // ==========================================
-    // 2. THREE.JS SCENE SETUP
+    // 2. THREE.JS SCENE
     // ==========================================
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -267,7 +270,6 @@
     camera.position.set(0, 5.2, 10.5);
     camera.lookAt(0, 1.8, -14);
 
-    // Lighting
     scene.add(new THREE.AmbientLight(0x3a2a75, 1.1));
     const hemi = new THREE.HemisphereLight(0x00f0ff, 0xff2e97, 0.65);
     scene.add(hemi);
@@ -275,17 +277,15 @@
     dirLight.position.set(6, 18, 12);
     scene.add(dirLight);
 
-    // Player neon fill light
     const runnerLight = new THREE.PointLight(0x00f0ff, 2.5, 12);
     runnerLight.position.set(0, 2.2, 1.5);
     scene.add(runnerLight);
 
     // ==========================================
-    // 3. CONSTANTS & SHARED MATERIALS
+    // 3. CONSTANTS & MATERIALS
     // ==========================================
     const LANE_WIDTH = 3.2;
     const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
-    const TRACK_LENGTH = 200;
 
     const mats = {
       rail: new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00c8ff, emissiveIntensity: 0.8, metalness: 0.8, roughness: 0.2 }),
@@ -304,14 +304,13 @@
     };
 
     // ==========================================
-    // 4. ENVIRONMENT (Tracks, Arches, Skyline)
+    // 4. ENVIRONMENT
     // ==========================================
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 260), mats.trackFloor);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, -0.05, -80);
     scene.add(floor);
 
-    // Side glowing divider strips & lane rails
     for (let i = -1; i <= 1; i++) {
       const lx = i * LANE_WIDTH;
       [-0.85, 0.85].forEach(offset => {
@@ -326,7 +325,6 @@
       scene.add(curb);
     });
 
-    // Moving sleepers
     const sleepers = [];
     const sleeperGeo = new THREE.BoxGeometry(10.6, 0.08, 0.45);
     for (let z = 12; z > -180; z -= 4) {
@@ -336,7 +334,6 @@
       sleepers.push(s);
     }
 
-    // Overhead neon arches
     const arches = [];
     const archLegGeo = new THREE.BoxGeometry(0.6, 9, 0.6);
     const archTopGeo = new THREE.BoxGeometry(14.6, 0.6, 0.6);
@@ -353,7 +350,6 @@
       arches.push(g);
     }
 
-    // Distant Cyber Skyline Buildings
     const buildings = [];
     const bGeo = new THREE.BoxGeometry(1, 1, 1);
     for (let i = 0; i < 44; i++) {
@@ -370,7 +366,6 @@
       const b = new THREE.Mesh(bGeo, bMat);
       b.scale.set(w, h, d);
       b.position.set(side * (12 + Math.random() * 18), h / 2 - 0.5, -Math.random() * 190);
-      // Glowing roof strip
       const strip = new THREE.Mesh(
         new THREE.BoxGeometry(1.02, 0.04, 1.02),
         Math.random() > 0.5 ? mats.neonMagenta : mats.neonCyan
@@ -381,7 +376,6 @@
       buildings.push(b);
     }
 
-    // Synthwave Horizon Sun
     const sun = new THREE.Mesh(
       new THREE.CircleGeometry(28, 32),
       new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.35 })
@@ -390,7 +384,7 @@
     scene.add(sun);
 
     // ==========================================
-    // 5. DETAILED ARTICULATED CYBER-RUNNER AVATAR
+    // 5. PLAYER WITH CUSTOM AVATAR
     // ==========================================
     const player = new THREE.Group();
     const avatarRoot = new THREE.Group();
@@ -406,7 +400,7 @@
       scarf: new THREE.MeshStandardMaterial({ color: 0xff2e97, emissive: 0xff1166, emissiveIntensity: 0.85, side: THREE.DoubleSide })
     };
 
-    // Torso (hips + tapered chest armor + chest core)
+    // Torso
     const torsoGroup = new THREE.Group();
     torsoGroup.position.set(0, 1.32, 0);
     avatarRoot.add(torsoGroup);
@@ -427,17 +421,11 @@
     chest.position.set(0, 0.20, 0);
     torsoGroup.add(chest);
 
-    // Chest reactor core (front) + spine strip (back)
-    const chestCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), pMats.trimCyan);
-    chestCore.position.set(0, 0.22, -0.22);
-    torsoGroup.add(chestCore);
-
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.05, 6, 12), pMats.armor);
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, 0.43, 0);
     torsoGroup.add(collar);
 
-    // Sculpted Shoulder Pauldrons
     [-0.43, 0.43].forEach(sx => {
       const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), pMats.armor);
       pauldron.scale.set(1.0, 0.78, 1.15);
@@ -448,7 +436,7 @@
       torsoGroup.add(pStrip);
     });
 
-    // Twin-Nozzle Jetpack (mounted on back: +Z facing camera!)
+    // Jetpack
     const jetpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.22), pMats.armor);
     jetpack.position.set(0, 0.20, 0.26);
     torsoGroup.add(jetpack);
@@ -471,7 +459,7 @@
       jetFlames.push(flame);
     });
 
-    // Dynamic Flowing Neon Scarf (4 trailing segments)
+    // Scarf
     const scarfSegs = [];
     for (let i = 0; i < 4; i++) {
       const seg = new THREE.Mesh(new THREE.BoxGeometry(0.18 - i * 0.02, 0.035, 0.34), pMats.scarf);
@@ -480,7 +468,7 @@
       scarfSegs.push(seg);
     }
 
-    // Sleek Sci-Fi Helmet Head
+    // Head with custom avatar face
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 0.62, 0);
     torsoGroup.add(headGroup);
@@ -489,17 +477,22 @@
     helmet.scale.set(0.95, 1.04, 1.08);
     headGroup.add(helmet);
 
-    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), pMats.visor);
-    visor.scale.set(0.98, 0.42, 0.72);
-    visor.position.set(0, 0.02, -0.13);
-    headGroup.add(visor);
+    // Custom avatar plane (face) — uses my-avatar.png if available
+    const avatarTexture = new THREE.TextureLoader().load('my-avatar.png', undefined, undefined, () => {
+      // Fallback: hide avatar plane if image fails
+      avatarPlane.visible = false;
+    });
+    const avatarMat = new THREE.MeshBasicMaterial({ map: avatarTexture, transparent: true });
+    const avatarPlane = new THREE.Mesh(new THREE.CircleGeometry(0.20, 20), avatarMat);
+    avatarPlane.position.set(0, 0.02, -0.25);
+    headGroup.add(avatarPlane);
 
-    // Helmet fin / neon crest
+    // Helmet fin
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.44), pMats.trimPink);
     fin.position.set(0, 0.24, 0.04);
     headGroup.add(fin);
 
-    // Articulated Limbs Helper
+    // Limbs
     function createLeg(xOffset) {
       const hipPivot = new THREE.Group();
       hipPivot.position.set(xOffset, 0.96, 0);
@@ -521,7 +514,6 @@
       shin.position.set(0, -0.21, 0);
       kneePivot.add(shin);
 
-      // Cyber Boot
       const boot = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.14, 0.34), pMats.armor);
       boot.position.set(0, -0.45, -0.05);
       kneePivot.add(boot);
@@ -567,7 +559,7 @@
     const leftArm = createArm(-0.46);
     const rightArm = createArm(0.46);
 
-    // Shield Sphere FX
+    // Shield & Magnet FX
     const shieldFX = new THREE.Mesh(
       new THREE.SphereGeometry(1.42, 18, 14),
       new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.22, wireframe: true })
@@ -576,7 +568,6 @@
     shieldFX.visible = false;
     player.add(shieldFX);
 
-    // Magnet Aura Ring FX
     const magnetFX = new THREE.Mesh(
       new THREE.TorusGeometry(1.3, 0.06, 8, 24),
       new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.75 })
@@ -589,14 +580,15 @@
     scene.add(player);
 
     // ==========================================
-    // 6. GAME STATE & VARIABLES
+    // 6. GAME STATE
     // ==========================================
-    let state = 'start'; // start | playing | paused | gameover
-    let currentLane = 1; // 0 left, 1 center, 2 right
+    let state = 'start';
+    let currentLane = 1;
     let targetX = LANES[1];
     let playerY = 0;
     let velY = 0;
     let isGrounded = true;
+    let jumpsLeft = 2; // double jump support
     let isSliding = false;
     let slideTimer = 0;
     let runCycle = 0;
@@ -608,11 +600,9 @@
     let coins = 0;
     let bestScore = parseInt(localStorage.getItem('cyberRail3D_best') || '0', 10);
 
-    // Power-ups timers (seconds remaining)
-    const powerups = { magnet: 0, shield: 0, double: 0 };
+    const powerups = { magnet: 0, shield: 0, double: 0, slowmo: 0 };
     const PU_DURATION = 10;
 
-    // World object pools
     let obstacles = [];
     let coinMeshes = [];
     let puMeshes = [];
@@ -620,7 +610,6 @@
     let spawnTimer = 0;
     let screenShake = 0;
 
-    // HUD DOM elements
     const hudScore = document.getElementById('hud-score');
     const hudCoins = document.getElementById('hud-coins');
     const hudMult = document.getElementById('hud-mult');
@@ -656,7 +645,6 @@
       glow.position.y = 1.38;
       g.add(beam, lLeg, rLeg, glow);
       g.position.set(LANES[lane], 0, -145);
-      // Player must slide underneath (height clearance ~1.25)
       g.userData = { type: 'high', lane, w: 2.4, h: 2.6, d: 0.65, clearanceY: 1.25 };
       scene.add(g);
       return g;
@@ -672,11 +660,9 @@
       const stripeR = stripeL.clone(); stripeR.position.x = 1.23;
       const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.18, length - 0.6), mats.pillar);
       roof.position.y = 3.04;
-      // Headlights
       const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.26, 0.12), mats.trainLight);
       hl1.position.set(-0.68, 0.9, length / 2 + 0.02);
       const hl2 = hl1.clone(); hl2.position.x = 0.68;
-      // Windshield
       const win = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.08), oncoming ? mats.neonMagenta : mats.neonCyan);
       win.position.set(0, 2.15, length / 2 + 0.02);
 
@@ -697,10 +683,10 @@
     }
 
     function createPowerup(lane, z) {
-      const types = ['magnet', 'shield', 'double'];
+      const types = ['magnet', 'shield', 'double', 'slowmo'];
       const type = types[Math.floor(Math.random() * types.length)];
-      const colorMap = { magnet: 0xff2e97, shield: 0x00f0ff, double: 0xffd700 };
-      const geo = type === 'shield' ? new THREE.OctahedronGeometry(0.55) : (type === 'magnet' ? new THREE.TorusGeometry(0.42, 0.14, 10, 18) : new THREE.IcosahedronGeometry(0.52));
+      const colorMap = { magnet: 0xff2e97, shield: 0x00f0ff, double: 0xffd700, slowmo: 0xa78bfa };
+      const geo = type === 'shield' ? new THREE.OctahedronGeometry(0.55) : (type === 'magnet' ? new THREE.TorusGeometry(0.42, 0.14, 10, 18) : (type === 'double' ? new THREE.IcosahedronGeometry(0.52) : new THREE.TetrahedronGeometry(0.58)));
       const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
         color: colorMap[type], emissive: colorMap[type], emissiveIntensity: 0.9, metalness: 0.5, roughness: 0.2
       }));
@@ -728,11 +714,10 @@
     }
 
     // ==========================================
-    // 8. SPAWN PATTERN GENERATOR
+    // 8. SPAWN PATTERN
     // ==========================================
     function spawnWave() {
       const lanesIdx = [0, 1, 2];
-      // Shuffle lanes
       for (let i = lanesIdx.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [lanesIdx[i], lanesIdx[j]] = [lanesIdx[j], lanesIdx[i]];
@@ -740,7 +725,6 @@
 
       const roll = Math.random();
       if (roll < 0.35) {
-        // 1 obstacle + coin line in safe lane
         const obsType = Math.random();
         const l = lanesIdx[0];
         if (obsType < 0.4) obstacles.push(createLowBarrier(l));
@@ -748,7 +732,6 @@
         else obstacles.push(createTrain(l, Math.random() > 0.55));
         for (let k = 0; k < 5; k++) createCoin(lanesIdx[1], -140 - k * 3.2, 1.05);
       } else if (roll < 0.78) {
-        // 2 obstacles (guaranteed 1 open lane)
         for (let i = 0; i < 2; i++) {
           const l = lanesIdx[i];
           const t = Math.random();
@@ -758,7 +741,6 @@
         }
         for (let k = 0; k < 4; k++) createCoin(lanesIdx[2], -142 - k * 3.4, 1.05);
       } else {
-        // Jump arc coins + low barrier
         const l = lanesIdx[0];
         obstacles.push(createLowBarrier(l));
         for (let k = -2; k <= 2; k++) {
@@ -766,14 +748,13 @@
         }
       }
 
-      // Occasional Power-up spawn
-      if (Math.random() < 0.24) {
+      if (Math.random() < 0.26) {
         createPowerup(lanesIdx[2], -148);
       }
     }
 
     // ==========================================
-    // 9. CONTROLS (Keyboard & Touch Swipe)
+    // 9. CONTROLS
     // ==========================================
     function moveLane(dir) {
       if (state !== 'playing') return;
@@ -787,10 +768,11 @@
 
     function jump() {
       if (state !== 'playing') return;
-      if (isGrounded) {
-        velY = 16.5;
+      if (jumpsLeft > 0) {
+        velY = isGrounded ? 16.5 : 13.5;
         isGrounded = false;
         isSliding = false;
+        jumpsLeft--;
         AudioSys.jump();
       }
     }
@@ -798,7 +780,7 @@
     function slide() {
       if (state !== 'playing') return;
       if (!isGrounded) {
-        velY = -28; // Fast slam down
+        velY = -28;
       }
       isSliding = true;
       slideTimer = 0.62;
@@ -814,7 +796,6 @@
       else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     });
 
-    // Touch controls
     let touchStartX = 0, touchStartY = 0;
     window.addEventListener('touchstart', e => {
       if (e.touches.length === 1) {
@@ -830,7 +811,6 @@
       else if (Math.abs(dy) > 28) dy < 0 ? jump() : slide();
     }, { passive: true });
 
-    // UI Buttons
     document.getElementById('btn-start').onclick = startGame;
     document.getElementById('btn-restart').onclick = startGame;
     document.getElementById('btn-pause').onclick = togglePause;
@@ -856,7 +836,7 @@
       state = 'playing';
       currentLane = 1; targetX = LANES[1];
       player.position.set(0, 0, 0);
-      playerY = 0; velY = 0; isGrounded = true; isSliding = false; slideTimer = 0;
+      playerY = 0; velY = 0; isGrounded = true; jumpsLeft = 2; isSliding = false; slideTimer = 0;
       avatarRoot.position.set(0, 0, 0);
       avatarRoot.rotation.set(0, 0, 0);
       avatarRoot.scale.set(1, 1, 1);
@@ -869,6 +849,7 @@
       powerups.magnet = 0;
       powerups.shield = 0;
       powerups.double = 0;
+      powerups.slowmo = 0;
       shieldFX.visible = false;
       magnetFX.visible = false;
 
@@ -926,11 +907,14 @@
       if (powerups.double > 0) {
         html += `<div class="pu-pill double">⭐ 2x SCORE <div class="pu-bar"><div class="pu-fill" style="width:${(powerups.double/PU_DURATION)*100}%"></div></div></div>`;
       }
+      if (powerups.slowmo > 0) {
+        html += `<div class="pu-pill slowmo">⏳ SLOW-MO <div class="pu-bar"><div class="pu-fill" style="width:${(powerups.slowmo/PU_DURATION)*100}%"></div></div></div>`;
+      }
       puBar.innerHTML = html;
     }
 
     // ==========================================
-    // 11. MAIN ANIMATION LOOP
+    // 11. MAIN LOOP
     // ==========================================
     let lastTime = performance.now();
 
@@ -940,14 +924,13 @@
       lastTime = now;
 
       if (state === 'playing') {
-        // Accelerate gradually
+        const slowFactor = powerups.slowmo > 0 ? 0.6 : 1;
         speed = Math.min(maxSpeed, speed + dt * 0.55);
         const mult = powerups.double > 0 ? 2 : 1;
-        distance += speed * dt * 0.45;
-        score += speed * dt * 0.6 * mult;
+        distance += speed * dt * 0.45 * slowFactor;
+        score += speed * dt * 0.6 * mult * slowFactor;
 
-        // Power-up timers
-        for (const k of ['magnet', 'shield', 'double']) {
+        for (const k of ['magnet', 'shield', 'double', 'slowmo']) {
           if (powerups[k] > 0) powerups[k] = Math.max(0, powerups[k] - dt);
         }
         shieldFX.visible = powerups.shield > 0;
@@ -955,20 +938,17 @@
         magnetFX.visible = powerups.magnet > 0;
         magnetFX.rotation.z -= dt * 3.5;
 
-        // Speed lines & dynamic FOV
         const speedNorm = (speed - 29) / (maxSpeed - 29);
         camera.fov = 62 + speedNorm * 14;
         camera.updateProjectionMatrix();
         speedLines.style.opacity = String(Math.max(0, speedNorm * 0.9));
 
-        // Player horizontal movement & banking tilt
         const prevX = player.position.x;
         player.position.x += (targetX - player.position.x) * Math.min(1, dt * 15);
         const dx = player.position.x - prevX;
         avatarRoot.rotation.z = THREE.MathUtils.clamp(-dx * 0.52, -0.32, 0.32);
         runnerLight.position.set(player.position.x, playerY + 2.4, 1.5);
 
-        // Gravity & Jumping
         if (!isGrounded) {
           velY -= 44 * dt;
           playerY += velY * dt;
@@ -976,21 +956,19 @@
             playerY = 0;
             velY = 0;
             isGrounded = true;
+            jumpsLeft = 2;
           }
         }
         player.position.y = playerY;
 
-        // Sliding
         if (isSliding) {
           slideTimer -= dt;
           if (slideTimer <= 0) isSliding = false;
         }
 
-        // Articulated Athletic Animations (Run / Jump / Slide)
         runCycle += dt * (speed * 0.52);
 
         if (isSliding) {
-          // Low knee-slide / power-drift pose
           avatarRoot.position.y += (-0.52 - avatarRoot.position.y) * Math.min(1, dt * 18);
           torsoGroup.rotation.x += (-0.75 - torsoGroup.rotation.x) * Math.min(1, dt * 18);
           leftLeg.hip.rotation.x = 1.15;
@@ -1002,7 +980,6 @@
           leftArm.elbow.rotation.x = 0.7;
           rightArm.elbow.rotation.x = 0.7;
         } else if (!isGrounded) {
-          // Dynamic airborne tuck jump pose
           avatarRoot.position.y += (0 - avatarRoot.position.y) * Math.min(1, dt * 16);
           torsoGroup.rotation.x += (0.28 - torsoGroup.rotation.x) * Math.min(1, dt * 14);
           leftLeg.hip.rotation.x = 0.85;
@@ -1014,7 +991,6 @@
           leftArm.elbow.rotation.x = 1.1;
           rightArm.elbow.rotation.x = 0.9;
         } else {
-          // Smooth sprinting cycle with hip bob, torso lean & bent elbows/knees
           avatarRoot.position.y = Math.abs(Math.sin(runCycle)) * 0.14;
           torsoGroup.rotation.x += (0.22 - torsoGroup.rotation.x) * Math.min(1, dt * 14);
           torsoGroup.rotation.y = Math.sin(runCycle) * 0.11;
@@ -1032,41 +1008,36 @@
           rightArm.elbow.rotation.x = 0.95 + lSwing * 0.2;
         }
 
-        // Dynamic jetpack flames
         jetFlames.forEach((fl, idx) => {
           const boost = !isGrounded ? 1.55 : 0.75;
           fl.scale.set(1, boost + Math.sin(now * 0.03 + idx * 2) * 0.35, 1);
         });
 
-        // Flowing multi-segment scarf wave
         scarfSegs.forEach((seg, idx) => {
           seg.position.x = Math.sin(now * 0.015 - idx * 0.9) * (0.04 + idx * 0.045) - dx * idx * 0.7;
           seg.position.y = 0.40 - idx * 0.045 + Math.cos(now * 0.018 - idx * 0.8) * 0.035;
           seg.rotation.y = Math.cos(now * 0.015 - idx * 0.9) * 0.22;
         });
 
-        // Scroll environment
-        sleepers.forEach(s => { s.position.z += speed * dt; if (s.position.z > 14) s.position.z -= 192; });
-        arches.forEach(a => { a.position.z += speed * dt; if (a.position.z > 14) a.position.z -= 182; });
-        buildings.forEach(b => { b.position.z += speed * dt * 0.82; if (b.position.z > 20) b.position.z -= 210; });
+        const worldDt = dt * slowFactor;
+        sleepers.forEach(s => { s.position.z += speed * worldDt; if (s.position.z > 14) s.position.z -= 192; });
+        arches.forEach(a => { a.position.z += speed * worldDt; if (a.position.z > 14) a.position.z -= 182; });
+        buildings.forEach(b => { b.position.z += speed * worldDt * 0.82; if (b.position.z > 20) b.position.z -= 210; });
 
-        // Spawn waves
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnWave();
           spawnTimer = Math.max(0.72, 1.85 - speed * 0.019);
         }
 
-        // Move & check Obstacles
         const pTop = isSliding ? playerY + 1.0 : playerY + 2.05;
         const pBot = playerY + 0.1;
 
         for (let i = obstacles.length - 1; i >= 0; i--) {
           const o = obstacles[i];
           const d = o.userData;
-          o.position.z += (speed + (d.extraSpeed || 0)) * dt;
+          o.position.z += (speed + (d.extraSpeed || 0)) * worldDt;
 
-          // Collision check
           const zHit = Math.abs(o.position.z - player.position.z) < (d.d / 2 + 0.42);
           const xHit = Math.abs(o.position.x - player.position.x) < (d.w / 2 + 0.35);
           if (zHit && xHit) {
@@ -1096,13 +1067,11 @@
           }
         }
 
-        // Move & collect Coins
         for (let i = coinMeshes.length - 1; i >= 0; i--) {
           const c = coinMeshes[i];
-          c.position.z += speed * dt;
+          c.position.z += speed * worldDt;
           c.rotation.z += dt * 4.5;
 
-          // Magnet pull
           if (powerups.magnet > 0) {
             const dist = c.position.distanceTo(player.position);
             if (dist < 14) {
@@ -1125,10 +1094,9 @@
           }
         }
 
-        // Move & collect Power-ups
         for (let i = puMeshes.length - 1; i >= 0; i--) {
           const p = puMeshes[i];
-          p.position.z += speed * dt;
+          p.position.z += speed * worldDt;
           p.rotation.y += dt * 3;
           p.rotation.x += dt * 1.5;
 
@@ -1136,7 +1104,7 @@
             const type = p.userData.type;
             powerups[type] = PU_DURATION;
             AudioSys.powerup();
-            const color = type === 'magnet' ? 0xff2e97 : (type === 'shield' ? 0x00f0ff : 0xffd700);
+            const color = type === 'magnet' ? 0xff2e97 : (type === 'shield' ? 0x00f0ff : (type === 'double' ? 0xffd700 : 0xa78bfa));
             spawnBurst(p.position, color, 16);
             scene.remove(p);
             puMeshes.splice(i, 1);
@@ -1150,7 +1118,6 @@
 
         updateHUD();
       } else if (state === 'start') {
-        // Gentle idle preview motion
         sleepers.forEach(s => { s.position.z += 12 * dt; if (s.position.z > 14) s.position.z -= 192; });
         arches.forEach(a => { a.position.z += 12 * dt; if (a.position.z > 14) a.position.z -= 182; });
         avatarRoot.position.y = Math.sin(now * 0.004) * 0.06;
@@ -1166,7 +1133,6 @@
         });
       }
 
-      // Particles update
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.userData.life -= dt;
@@ -1181,7 +1147,6 @@
         }
       }
 
-      // Camera smooth follow & screen shake
       let sx = 0, sy = 0;
       if (screenShake > 0) {
         sx = (Math.random() - 0.5) * screenShake;
@@ -1195,7 +1160,6 @@
       renderer.render(scene, camera);
     }
 
-    // Resize handling
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -1203,11 +1167,11 @@
     });
 
     requestAnimationFrame(animate);
-  })(); 
-</script>
-<script src="voice-bridge.js"></script>
-<script src="game-upgrade.js"></script>
-<script src="mobile-fit.js"></script>
-<script src="gamepad-support.js"></script>
+  })();
+  </script>
+  <script src="voice-bridge.js"></script>
+  <script src="game-upgrade.js"></script>
+  <script src="mobile-fit.js"></script>
+  <script src="gamepad-support.js"></script>
 </body>
 </html>
