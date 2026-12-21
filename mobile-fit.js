@@ -23,7 +23,6 @@
     document.querySelectorAll('canvas').forEach(function (canvas) {
       if (!canvas.width || !canvas.height) return;
 
-      // જો ગેમ 3D હોય (three.js) તો ફક્ત CSS થી ફિટ કરો
       var ratio = canvas.width / canvas.height;
       var maxW = isMobile ? (vw * 0.98) : Math.min(vw * 0.9, 600);
       var maxH = vh - (isMobile ? 180 : 200);
