@@ -1,9 +1,8 @@
-// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v2) =================
+// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v3) =================
 (function () {
-  if (window.__smartFitV2Loaded) return;
-  window.__smartFitV2Loaded = true;
+  if (window.__smartFitV3Loaded) return;
+  window.__smartFitV3Loaded = true;
 
-  // 1. ઝૂમ અને ડબલ-ટેપ બંધ કરો
   function lockZoom() {
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
@@ -15,61 +14,32 @@
     }, { passive: false });
   }
 
-  // 2. કેનવાસના અંદરના રેઝોલ્યુશનને સ્ક્રીન પ્રમાણે રિસાઇઝ કરો (ક્લિક સાચા પડે)
-  function resizeCanvasResolution(canvas) {
-    var isMobile = window.innerWidth <= 900;
-    if (!isMobile) return;
-
-    // માત્ર એ જ કેનવાસ કે જેની અંદર ગેમ રેન્ડર થાય છે
-    if (!canvas.dataset.origW) {
-      canvas.dataset.origW = canvas.width;
-      canvas.dataset.origH = canvas.height;
-    }
-    var origW = parseInt(canvas.dataset.origW);
-    var origH = parseInt(canvas.dataset.origH);
-    var ratio = origW / origH;
-
-    var maxW = Math.min(window.innerWidth * 0.98, 560);
-    var maxH = window.innerHeight - 220;
-
-    var newW = maxW;
-    var newH = newW / ratio;
-    if (newH > maxH) {
-      newH = maxH;
-      newW = newH * ratio;
-    }
-
-    // Internal resolution બદલો (જેથી ક્લિક કોઓર્ડિનેટ્સ સાચા રહે)
-    if (canvas.width !== Math.round(newW) || canvas.height !== Math.round(newH)) {
-      canvas.width = Math.round(newW);
-      canvas.height = Math.round(newH);
-    }
-    canvas.style.width = '100%';
-    canvas.style.height = 'auto';
-    canvas.style.maxWidth = '100%';
-    canvas.style.display = 'block';
-    canvas.style.margin = '0 auto';
-  }
-
-  // 3. મુખ્ય ફિટ ફંક્શન
   function fitEverything() {
     var vw = window.innerWidth;
     var vh = window.innerHeight;
     var isMobile = vw <= 900;
 
-    // (A) પેજ અને બોડી
-    document.documentElement.style.width = '100%';
-    document.documentElement.style.minHeight = '100dvh';
-    document.body.style.width = '100%';
-    document.body.style.minHeight = '100dvh';
-    if (isMobile) {
-      document.body.style.overflowX = 'hidden';
-    }
-
-    // (B) કેનવાસ ગેમ્સ
+    // 1. કેનવાસને ફક્ત CSS થી ફિટ કરો (internal resolution ન બદલો!)
     document.querySelectorAll('canvas').forEach(function (canvas) {
       if (!canvas.width || !canvas.height) return;
-      resizeCanvasResolution(canvas);
+
+      // જો ગેમ 3D હોય (three.js) તો ફક્ત CSS થી ફિટ કરો
+      var ratio = canvas.width / canvas.height;
+      var maxW = isMobile ? (vw * 0.98) : Math.min(vw * 0.9, 600);
+      var maxH = vh - (isMobile ? 180 : 200);
+
+      var w = maxW;
+      var h = w / ratio;
+      if (h > maxH) {
+        h = maxH;
+        w = h * ratio;
+      }
+
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      canvas.style.maxWidth = '100%';
+      canvas.style.display = 'block';
+      canvas.style.margin = '0 auto';
 
       var wrap = canvas.closest('.canvas-wrap, #gameWrap, .game-container');
       if (wrap) {
@@ -81,10 +51,9 @@
       }
     });
 
-    // (C) સુડોકુ / બોર્ડ / ગ્રીડ ગેમ્સ
+    // 2. સુડોકુ / બોર્ડ / ગ્રીડ
     if (isMobile) {
-      var boardSelectors = '.sudoku-board, #sudoku-board, .sudoku-grid, .ludo-board, #ludoBoard, .board, .grid, .memory-grid, .nonogram-grid';
-      document.querySelectorAll(boardSelectors).forEach(function (board) {
+      document.querySelectorAll('.sudoku-board, #sudoku-board, .sudoku-grid, .ludo-board, #ludoBoard, .board, .grid, .memory-grid, .nonogram-grid').forEach(function (board) {
         if (board.offsetWidth === 0) return;
         var size = Math.min(vw * 0.96, 540);
         board.style.width = size + 'px';
@@ -94,15 +63,13 @@
         board.style.margin = '0 auto';
       });
 
-      // સુડોકુ સેલ ફોન્ટ
       document.querySelectorAll('.sudoku-board td, .sudoku-board .cell, .grid .cell, .tile').forEach(function (cell) {
         if (!cell.style.fontSize) cell.style.fontSize = 'clamp(16px, 5vw, 28px)';
       });
     }
 
-    // (D) ઓવરલેપ ફિક્સ — ફિક્સ પોઝિશનવાળા બટન
+    // 3. ઓવરલેપ ફિક્સ
     if (isMobile) {
-      // Voice Bridge બટન
       var voiceBtn = document.getElementById('voiceToggleBtn');
       if (voiceBtn) {
         voiceBtn.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 12px)';
@@ -117,8 +84,6 @@
         voicePanel.style.overflowY = 'auto';
         voicePanel.style.bottom = '70px';
       }
-
-      // પ્રોફાઇલ બેજ
       var avatarBadge = document.getElementById('upAvatarBadge');
       if (avatarBadge) {
         avatarBadge.style.bottom = '12px';
@@ -127,7 +92,6 @@
         avatarBadge.style.padding = '3px 8px 3px 3px';
       }
 
-      // D-Pad બટન મોટા કરો
       document.querySelectorAll('.dpad').forEach(function (d) {
         d.style.gridTemplateColumns = 'repeat(3, 66px)';
         d.style.gridTemplateRows = 'repeat(3, 66px)';
@@ -137,14 +101,12 @@
         b.style.fontSize = '26px';
       });
 
-      // Ludo/Car જેવી ગેમ્સમાં HUD ટેક્સ્ટ નાનું કરો જેથી ઓવરલેપ ન થાય
       document.querySelectorAll('.hud, .top-bar, .stats-strip, .hud-group').forEach(function (hud) {
         hud.style.flexWrap = 'wrap';
         hud.style.gap = '6px';
         hud.style.justifyContent = 'center';
       });
 
-      // ગેમ કાર્ડ ગ્રીડ (index.html)
       document.querySelectorAll('.games-grid, #gamesGrid').forEach(function (grid) {
         grid.style.width = '100%';
         grid.style.maxWidth = '100%';
@@ -154,7 +116,6 @@
     }
   }
 
-  // 4. ડિબાઉન્સ સાથે રન કરો
   var resizeTimer = null;
   function scheduleFit() {
     clearTimeout(resizeTimer);
