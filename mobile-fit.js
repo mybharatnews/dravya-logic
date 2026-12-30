@@ -1,7 +1,7 @@
-// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v4) =================
+// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v5) =================
 (function () {
-  if (window.__smartFitV4Loaded) return;
-  window.__smartFitV4Loaded = true;
+  if (window.__smartFitV5Loaded) return;
+  window.__smartFitV5Loaded = true;
 
   function lockZoom() {
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
@@ -14,7 +14,6 @@
     }, { passive: false });
   }
 
-  // ફુલસ્ક્રીન 3D કૅનવાસ કે fixed કૅનવાસને ફિટ ન કરો
   function isFullscreenCanvas(canvas) {
     if (canvas.id === 'game-canvas') return true;
     var cs = window.getComputedStyle(canvas);
@@ -29,10 +28,9 @@
     var vh = window.innerHeight;
     var isMobile = vw <= 900;
 
-    // 1. કેનવાસને ફક્ત CSS થી ફિટ કરો (ફુલસ્ક્રીન કૅનવાસ બાકાત)
+    // 1. કેનવાસ — PC અને મોબાઇલ બંને પર યોગ્ય રીતે ફિટ કરો
     document.querySelectorAll('canvas').forEach(function (canvas) {
       if (isFullscreenCanvas(canvas)) {
-        // ફુલસ્ક્રીન કૅનવાસને ફરજિયાત આખી સ્ક્રીન પર ફેલાવો
         canvas.style.position = 'fixed';
         canvas.style.top = '0';
         canvas.style.left = '0';
@@ -48,8 +46,9 @@
       if (!canvas.width || !canvas.height) return;
 
       var ratio = canvas.width / canvas.height;
-      var maxW = isMobile ? (vw * 0.98) : Math.min(vw * 0.9, 600);
-      var maxH = vh - (isMobile ? 180 : 200);
+      // PC પર મોટા કેનવાસ માટે વધુ જગ્યા આપો
+      var maxW = isMobile ? (vw * 0.98) : Math.min(vw * 0.92, 1100);
+      var maxH = vh - (isMobile ? 180 : 140);
 
       var w = maxW;
       var h = w / ratio;
@@ -74,24 +73,22 @@
       }
     });
 
-    // 2. સુડોકુ / બોર્ડ / ગ્રીડ
-    if (isMobile) {
-      document.querySelectorAll('.sudoku-board, #sudoku-board, .sudoku-grid, .ludo-board, #ludoBoard, .board, .grid, .memory-grid, .nonogram-grid').forEach(function (board) {
-        if (board.offsetWidth === 0) return;
-        var size = Math.min(vw * 0.96, 540);
-        board.style.width = size + 'px';
-        board.style.height = size + 'px';
-        board.style.maxWidth = '96vw';
-        board.style.maxHeight = '96vw';
-        board.style.margin = '0 auto';
-      });
+    // 2. સુડોકુ / બોર્ડ / ગ્રીડ — PC પર પણ મોટું કરો
+    var boardSize = isMobile ? Math.min(vw * 0.96, 540) : Math.min(vw * 0.55, vh * 0.72, 760);
+    document.querySelectorAll('.sudoku-board, #sudoku-board, .sudoku-grid, .ludo-board, #ludoBoard, .board, .grid, .memory-grid, .nonogram-grid, #chessBoard').forEach(function (board) {
+      if (board.offsetWidth === 0) return;
+      board.style.width = boardSize + 'px';
+      board.style.height = boardSize + 'px';
+      board.style.maxWidth = isMobile ? '96vw' : '90vw';
+      board.style.maxHeight = isMobile ? '96vw' : '72vh';
+      board.style.margin = '0 auto';
+    });
 
-      document.querySelectorAll('.sudoku-board td, .sudoku-board .cell, .grid .cell, .tile').forEach(function (cell) {
-        if (!cell.style.fontSize) cell.style.fontSize = 'clamp(16px, 5vw, 28px)';
-      });
-    }
+    document.querySelectorAll('.sudoku-board td, .sudoku-board .cell, .grid .cell, .tile').forEach(function (cell) {
+      if (!cell.style.fontSize) cell.style.fontSize = isMobile ? 'clamp(16px, 5vw, 28px)' : 'clamp(18px, 2.2vw, 30px)';
+    });
 
-    // 3. ઓવરલેપ ફિક્સ
+    // 3. ઓવરલેપ ફિક્સ (મોબાઇલ)
     if (isMobile) {
       var voiceBtn = document.getElementById('voiceToggleBtn');
       if (voiceBtn) {
