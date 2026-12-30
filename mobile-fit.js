@@ -1,7 +1,7 @@
-// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v3) =================
+// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v4) =================
 (function () {
-  if (window.__smartFitV3Loaded) return;
-  window.__smartFitV3Loaded = true;
+  if (window.__smartFitV4Loaded) return;
+  window.__smartFitV4Loaded = true;
 
   function lockZoom() {
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
@@ -14,13 +14,37 @@
     }, { passive: false });
   }
 
+  // ફુલસ્ક્રીન 3D કૅનવાસ કે fixed કૅનવાસને ફિટ ન કરો
+  function isFullscreenCanvas(canvas) {
+    if (canvas.id === 'game-canvas') return true;
+    var cs = window.getComputedStyle(canvas);
+    if (cs.position === 'fixed') return true;
+    if (canvas.dataset && canvas.dataset.fullscreen === 'true') return true;
+    if (canvas.classList && canvas.classList.contains('fullscreen-canvas')) return true;
+    return false;
+  }
+
   function fitEverything() {
     var vw = window.innerWidth;
     var vh = window.innerHeight;
     var isMobile = vw <= 900;
 
-    // 1. કેનવાસને ફક્ત CSS થી ફિટ કરો (internal resolution ન બદલો!)
+    // 1. કેનવાસને ફક્ત CSS થી ફિટ કરો (ફુલસ્ક્રીન કૅનવાસ બાકાત)
     document.querySelectorAll('canvas').forEach(function (canvas) {
+      if (isFullscreenCanvas(canvas)) {
+        // ફુલસ્ક્રીન કૅનવાસને ફરજિયાત આખી સ્ક્રીન પર ફેલાવો
+        canvas.style.position = 'fixed';
+        canvas.style.top = '0';
+        canvas.style.left = '0';
+        canvas.style.width = '100vw';
+        canvas.style.height = '100vh';
+        canvas.style.maxWidth = 'none';
+        canvas.style.maxHeight = 'none';
+        canvas.style.margin = '0';
+        canvas.style.transform = 'none';
+        return;
+      }
+
       if (!canvas.width || !canvas.height) return;
 
       var ratio = canvas.width / canvas.height;
