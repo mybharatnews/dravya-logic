@@ -1,4 +1,4 @@
-// ================= DRAVY LOGIC — UNIVERSAL GAMEPAD =================
+// ================= DRAVY LOGIC — UNIVERSAL GAMEPAD + FULLSCREEN + BACK (FINAL v3) =================
 (function () {
   if (window.__gamepadSupportLoaded) return;
   window.__gamepadSupportLoaded = true;
@@ -12,6 +12,7 @@
   let aButtonCooldown = false;
   const buttonState = {};
 
+  // ---------- કર્સર ----------
   function createCursor() {
     if (cursorEl) return;
     cursorEl = document.createElement('div');
@@ -40,34 +41,102 @@
       clientY: cursorY
     };
     el.dispatchEvent(new MouseEvent('mousemove', opts));
+    try {
+      el.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
+        clientX: cursorX, clientY: cursorY
+      }));
+    } catch (e) {}
     el.dispatchEvent(new MouseEvent('mousedown', opts));
+    try {
+      el.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
+        clientX: cursorX, clientY: cursorY
+      }));
+    } catch (e) {}
     el.dispatchEvent(new MouseEvent('mouseup', opts));
     el.dispatchEvent(new MouseEvent('click', opts));
   }
 
-  function fireKey(key) {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
+  // ---------- કીબોર્ડ ઇવેન્ટ (key + code બંને) ----------
+  const CODE_MAP = {
+    'ArrowUp': 'ArrowUp',
+    'ArrowDown': 'ArrowDown',
+    'ArrowLeft': 'ArrowLeft',
+    'ArrowRight': 'ArrowRight',
+    'Enter': 'Enter',
+    'Escape': 'Escape',
+    'h': 'KeyH', 'H': 'KeyH',
+    'r': 'KeyR', 'R': 'KeyR',
+    's': 'KeyS', 'S': 'KeyS',
+    'z': 'KeyZ', 'Z': 'KeyZ',
+    'm': 'KeyM', 'M': 'KeyM',
+    ' ': 'Space'
+  };
+
+  function fireKey(key, holdMs) {
+    const code = CODE_MAP[key] || key;
+    const downEv = new KeyboardEvent('keydown', { key: key, code: code, bubbles: true, cancelable: true });
+    const upEv = new KeyboardEvent('keyup', { key: key, code: code, bubbles: true, cancelable: true });
+    window.dispatchEvent(downEv);
+    document.dispatchEvent(downEv);
     setTimeout(function () {
-      document.dispatchEvent(new KeyboardEvent('keyup', { key: key, bubbles: true }));
-    }, 60);
+      window.dispatchEvent(upEv);
+      document.dispatchEvent(upEv);
+    }, holdMs || 60);
+  }
+
+  function sendKeyState(key, isDown) {
+    const code = CODE_MAP[key] || key;
+    const ev = new KeyboardEvent(isDown ? 'keydown' : 'keyup', {
+      key: key, code: code, bubbles: true, cancelable: true
+    });
+    window.dispatchEvent(ev);
+    document.dispatchEvent(ev);
+  }
+
+  // ---------- ડીપેડ / દિશા ----------
+  function clickDirButton(dir) {
+    const map = {
+      ArrowUp: ['▲', '⬆', 'up'],
+      ArrowDown: ['▼', '⬇', 'down'],
+      ArrowLeft: ['◀', '⬅', 'left'],
+      ArrowRight: ['▶', '➡', 'right']
+    };
+    const labels = map[dir] || [];
+    const buttons = document.querySelectorAll('button, .btn, .ctrl-btn, [data-dir]');
+    for (const btn of buttons) {
+      const text = (btn.textContent || '').trim();
+      const dataDir = (btn.getAttribute('data-dir') || '').toLowerCase();
+      if (labels.some(function (l) { return text.includes(l) || dataDir.includes(l.toLowerCase()); })) {
+        btn.click();
+        return true;
+      }
+    }
+    return false;
   }
 
   function handleDirection(dir) {
     if (dir && dir !== lastDir) {
-      document.dispatchEvent(new KeyboardEvent('keyup', { key: lastDir, bubbles: true }));
-      fireKey(dir);
+      if (lastDir) sendKeyState(lastDir, false);
+      sendKeyState(dir, true);
+      clickDirButton(dir);
       lastDir = dir;
       clearInterval(repeatInterval);
       repeatInterval = setInterval(function () {
-        if (lastDir) fireKey(lastDir);
+        if (lastDir) {
+          sendKeyState(lastDir, true);
+          clickDirButton(lastDir);
+        }
       }, 150);
     } else if (!dir && lastDir) {
-      document.dispatchEvent(new KeyboardEvent('keyup', { key: lastDir, bubbles: true }));
+      sendKeyState(lastDir, false);
       lastDir = '';
       clearInterval(repeatInterval);
     }
   }
 
+  // ---------- બટન ચેક ----------
   function checkButton(index, action) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
@@ -82,12 +151,87 @@
     }
   }
 
+  // ---------- રમત માટે સીધું મેપિંગ (Highway Legends) ----------
+  const gameKeyState = {
+    ArrowLeft: false, ArrowRight: false, ArrowUp: false,
+    ArrowDown: false, ' ': false, h: false
+  };
+
+  function updateGameKeys(gp) {
+    const b = gp.buttons;
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const left  = (b[14] && b[14].pressed) || ax < -DEADZONE;
+    const right = (b[15] && b[15].pressed) || ax > DEADZONE;
+    const gas   = (b[12] && b[12].pressed) || ay < -DEADZONE || (b[7] && b[7].pressed);
+    const brake = (b[13] && b[13].pressed) || ay > DEADZONE || (b[6] && b[6].pressed);
+    const boost = (b[0] && b[0].pressed) || (b[9] && b[9].pressed);
+    const horn  = (b[2] && b[2].pressed) || (b[5] && b[5].pressed);
+
+    const map = {
+      ArrowLeft: left, ArrowRight: right, ArrowUp: gas,
+      ArrowDown: brake, ' ': boost, h: horn
+    };
+    for (const key in map) {
+      const now = map[key];
+      if (now !== gameKeyState[key]) {
+        gameKeyState[key] = now;
+        sendKeyState(key, now);
+      }
+    }
+  }
+
+  // ---------- ફુલસ્ક્રીન ----------
+  function goFullscreen() {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req) {
+      try { req.call(el).catch(function () {}); } catch (e) {}
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('pointerdown', function once() {
+    goFullscreen();
+    window.removeEventListener('pointerdown', once);
+  }, { once: true });
+
+  // ---------- બેક બટન / હબ પર જવા ----------
+  const isHub = /index\.html?$/i.test(location.pathname) || location.pathname === '/' || location.pathname === '';
+  let backBtnAdded = false;
+
+  function addBackButton() {
+    if (backBtnAdded || isHub) return;
+    backBtnAdded = true;
+    const btn = document.createElement('button');
+    btn.textContent = '← Back';
+    btn.style.cssText =
+      'position:fixed;top:8px;left:8px;z-index:99998;' +
+      'background:rgba(15,23,42,0.8);color:#fff;border:1px solid rgba(255,255,255,0.3);' +
+      'border-radius:10px;padding:6px 12px;font-size:12px;font-weight:bold;' +
+      'backdrop-filter:blur(8px);cursor:pointer;';
+    btn.onclick = function () { location.href = 'index.html'; };
+    document.body.appendChild(btn);
+  }
+
+  if (!isHub) {
+    try { history.pushState({ from: 'game' }, '', location.href); } catch (e) {}
+    window.addEventListener('popstate', function () {
+      location.href = 'index.html';
+    });
+  }
+
+  // ---------- મુખ્ય પોલિંગ ----------
   function poll() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let dir = '';
 
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
+
+      updateGameKeys(gp);
 
       const ax = gp.axes[0] || 0;
       const ay = gp.axes[1] || 0;
@@ -122,7 +266,7 @@
 
   window.addEventListener('gamepadconnected', function () {
     createCursor();
-    cursorEl.style.display = 'block';
+    if (cursorEl) cursorEl.style.display = 'block';
     updateCursor();
   });
 
@@ -132,10 +276,11 @@
 
   window.addEventListener('load', function () {
     createCursor();
+    addBackButton();
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
       if (gp && gp.connected) {
-        cursorEl.style.display = 'block';
+        if (cursorEl) cursorEl.style.display = 'block';
         updateCursor();
         break;
       }
