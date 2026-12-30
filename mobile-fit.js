@@ -1,7 +1,7 @@
-// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v6) =================
+// ================= DRAVY LOGIC — SMART FULLSCREEN MOBILE AUTO-FIT (v7) =================
 (function () {
-  if (window.__smartFitV6Loaded) return;
-  window.__smartFitV6Loaded = true;
+  if (window.__smartFitV7Loaded) return;
+  window.__smartFitV7Loaded = true;
 
   function lockZoom() {
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
@@ -23,7 +23,6 @@
     return false;
   }
 
-  // બોર્ડ/ગ્રીડ શોધવા માટે વ્યાપક સિલેક્ટર
   const BOARD_SELECTORS = [
     '.sudoku-board', '#sudoku-board', '.sudoku-grid',
     '.ludo-board', '#ludoBoard', '#ludo-board', '.ludo',
@@ -81,29 +80,35 @@
       }
     });
 
-    // 2. બોર્ડ/ગ્રીડ — PC અને મોબાઇલ બંને પર મોટું કરો
+    // 2. બોર્ડ/ગ્રીડ — PC પર ઉપરના મેનુ માટે જગ્યા છોડો, સ્ક્રોલ ન આવે
     var boardSize = isMobile
       ? Math.min(vw * 0.96, 540)
-      : Math.min(vw * 0.70, vh * 0.82, 900);
+      : Math.min(vw * 0.60, vh * 0.62, 760);
 
     document.querySelectorAll(BOARD_SELECTORS).forEach(function (board) {
       if (board.offsetWidth === 0 || board.offsetHeight === 0) return;
       board.style.width = boardSize + 'px';
       board.style.height = boardSize + 'px';
-      board.style.maxWidth = isMobile ? '96vw' : '92vw';
-      board.style.maxHeight = isMobile ? '96vw' : '82vh';
+      board.style.maxWidth = isMobile ? '96vw' : '90vw';
+      board.style.maxHeight = isMobile ? '96vw' : '62vh';
       board.style.margin = '0 auto';
       board.style.flexShrink = '0';
     });
 
-    // 3. ચેસ/લુડોમાં સેલ/ટાઇલનું ફોન્ટ
+    // 3. સેલ ફોન્ટ
     document.querySelectorAll('.sudoku-board td, .sudoku-board .cell, .grid .cell, .tile, .chess-board .square, .chessboard .square').forEach(function (cell) {
       if (!cell.style.fontSize) {
         cell.style.fontSize = isMobile ? 'clamp(16px, 5vw, 28px)' : 'clamp(18px, 2.2vw, 30px)';
       }
     });
 
-    // 4. મોબાઇલ ઓવરલેપ
+    // 4. PC પર સ્ક્રોલ બંધ કરો
+    if (!isMobile) {
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    }
+
+    // 5. મોબાઇલ ઓવરલેપ
     if (isMobile) {
       var voiceBtn = document.getElementById('voiceToggleBtn');
       if (voiceBtn) {
