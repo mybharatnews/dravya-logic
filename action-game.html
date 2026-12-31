@@ -4,137 +4,68 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Action Game - DRAVY LOGIC</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    width: 100%;
-    min-height: 100dvh;
-    height: 100%;
-    background: #0a0e17;
-    color: #fff;
-    font-family: 'Segoe UI', sans-serif;
-    overflow: hidden; /* સ્ક્રોલ થતું અટકે જેથી ફુલસ્ક્રીન લાગે */
+    width: 100%; min-height: 100dvh; height: 100%;
+    background: #0a0e17; color: #fff;
+    font-family: 'Segoe UI', sans-serif; overflow: hidden;
   }
-
   body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 6px 8px;
-    gap: 4px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; padding: 4px 6px 8px; gap: 4px;
   }
-
-  h1 {
-    color: #ffb84d;
-    font-size: clamp(1rem, 4vw, 1.25rem);
-    text-align: center;
-    margin-bottom: 0;
-    line-height: 1.2;
-    flex-shrink: 0;
-  }
-
+  h1 { color: #ffb84d; font-size: clamp(1rem, 4vw, 1.25rem); text-align: center; line-height: 1.2; flex-shrink: 0; }
   #gameWrap {
-    position: relative;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 2px solid #1f2937;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
-    width: 100%;
-    max-width: 480px;
-    flex: 1; /* બાકીની બધી જગ્યા લે */
-    max-height: calc(100dvh - 100px);
-    margin: 0 auto;
-    background: #0f172a;
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 2px solid #1f2937; box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    width: 100%; max-width: 480px; flex: 1;
+    max-height: calc(100dvh - 100px); margin: 0 auto; background: #0f172a;
   }
-
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    background: #0f172a;
-    touch-action: none;
+  #gl-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; background: #0f172a; z-index: 1;
   }
-
-  #hud {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    font-weight: 800;
-    font-size: 15px;
-    background: rgba(0,0,0,0.55);
-    padding: 6px 14px;
-    border-radius: 10px;
+  #game {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; background: transparent; touch-action: none; z-index: 2;
     pointer-events: none;
-    z-index: 2;
   }
-
+  #hud {
+    position: absolute; top: 12px; left: 12px; font-weight: 800; font-size: 15px;
+    background: rgba(0,0,0,0.55); padding: 6px 14px; border-radius: 10px;
+    pointer-events: none; z-index: 3;
+  }
   #overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(10,14,23,0.92);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 20px;
-    z-index: 3;
+    position: absolute; inset: 0; background: rgba(10,14,23,0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; z-index: 4;
   }
-
-  #overlay h2 {
-    color: #ffb84d;
-    margin-bottom: 10px;
-    font-size: 1.3rem;
-  }
-
-  #overlay p {
-    font-size: 14px;
-    color: #d1d5db;
-  }
-
+  #overlay h2 { color: #ffb84d; margin-bottom: 10px; font-size: 1.3rem; }
+  #overlay p { font-size: 14px; color: #d1d5db; }
   #overlay button {
-    margin-top: 16px;
-    padding: 14px 32px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #ffb84d, #ff7a2f);
-    color: #0a0e17;
-    font-weight: 800;
-    font-size: 16px;
-    cursor: pointer;
+    margin-top: 16px; padding: 14px 32px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #ffb84d, #ff7a2f); color: #0a0e17;
+    font-weight: 800; font-size: 16px; cursor: pointer;
   }
-
-  .controls {
-    margin-top: 2px;
-    color: #9ca3af;
-    font-size: 12px;
-    text-align: center;
-    flex-shrink: 0;
-  }
-
-  .back-link {
-    margin-top: 2px;
-    color: #ffb84d;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
-    padding: 4px 12px;
-    flex-shrink: 0;
-  }
+  .controls { margin-top: 2px; color: #9ca3af; font-size: 12px; text-align: center; flex-shrink: 0; }
+  .back-link { margin-top: 2px; color: #ffb84d; text-decoration: none; font-weight: 600; font-size: 14px; padding: 4px 12px; flex-shrink: 0; }
 </style>
 </head>
 <body>
 
-  <h1>⚔️ Action Runner</h1>
+  <h1>⚔️ Action Runner 3D</h1>
 
   <div id="gameWrap">
+    <canvas id="gl-canvas"></canvas>
     <canvas id="game" width="420" height="560"></canvas>
     <div id="hud">સ્કોર: <span id="score">0</span></div>
     <div id="overlay">
@@ -147,236 +78,278 @@
   <div class="controls">⌨️ તીર કી (← →) / 🎮 ગેમપેડ / માઉસ-ટચ થી ખસેડો</div>
   <a href="index.html" class="back-link">← હોમ પર જાઓ</a>
 
-<script src="avatar.js"></script>
-<script>
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const scoreEl = document.getElementById('score');
-  const overlay = document.getElementById('overlay');
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-  const W = canvas.width, H = canvas.height;
-  let player = { x: W/2, y: H-80, size: 46 };
-  let enemies = [];
-  let score = 0;
-  let running = false;
-  let spawnTimer = 0;
-  let speed = 2.5;
-  let keys = {};
-  let lastTime = 0;
-  let avatarImg = new Image();
-  avatarImg.src = getAvatarURL();
-  let mouseX = null;
-  let gamepadX = 0;
+// ---------------- Three.js સીન ----------------
+const glCanvas = document.getElementById('gl-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f172a);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+camera.position.set(0, 1.6, 5.2);
+camera.lookAt(0, 1.0, 0);
 
-  document.addEventListener('keydown', e => { keys[e.key] = true; });
-  document.addEventListener('keyup', e => { keys[e.key] = false; });
+scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+const dl = new THREE.DirectionalLight(0xffffff, 2.2);
+dl.position.set(3, 6, 4); scene.add(dl);
+const pl = new THREE.PointLight(0xffb84d, 2.0, 20);
+pl.position.set(0, 3, 2); scene.add(pl);
 
-  canvas.addEventListener('mousemove', e => {
-    const rect = canvas.getBoundingClientRect();
-    mouseX = (e.clientX - rect.left) * (W / rect.width);
+// જમીન
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 })
+);
+ground.rotation.x = -Math.PI / 2; ground.position.y = 0; scene.add(ground);
+
+// 3D અવતાર માટે ગ્રુપ
+const heroGroup = new THREE.Group();
+scene.add(heroGroup);
+
+let avatarModel = null;
+let modelLoaded = false;
+
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+
+loader.load('avatar-hero.glb', (gltf) => {
+  avatarModel = gltf.scene;
+  // ફાઇલને યોગ્ય કદમાં લાવો
+  const box = new THREE.Box3().setFromObject(avatarModel);
+  const size = box.getSize(new THREE.Vector3());
+  const scale = 2.0 / size.y;
+  avatarModel.scale.setScalar(scale);
+  avatarModel.position.y = -box.min.y * scale;
+  avatarModel.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  heroGroup.add(avatarModel);
+  modelLoaded = true;
+}, undefined, (err) => {
+  console.warn('avatar-hero.glb લોડ નથી થયું, 2D fallback વાપરીશું:', err);
+  modelLoaded = false;
+});
+
+function resizeGL() {
+  const w = glCanvas.clientWidth, h = glCanvas.clientHeight;
+  if (w > 0 && h > 0) {
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+}
+window.addEventListener('resize', resizeGL);
+setTimeout(resizeGL, 100);
+
+// ---------------- જૂની 2D રમત (જાળવી) ----------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const overlay = document.getElementById('overlay');
+
+const W = canvas.width, H = canvas.height;
+let player = { x: W/2, y: H-80, size: 46 };
+let enemies = [];
+let score = 0;
+let running = false;
+let spawnTimer = 0;
+let speed = 2.5;
+let keys = {};
+let lastTime = 0;
+let avatarImg = new Image();
+avatarImg.src = (typeof getAvatarURL === 'function') ? getAvatarURL() : '';
+let mouseX = null;
+let gamepadX = 0;
+
+document.addEventListener('keydown', e => { keys[e.key] = true; });
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = (e.clientX - rect.left) * (W / rect.width);
+});
+
+canvas.addEventListener('touchstart', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
+  e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
+  e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { mouseX = null; });
+
+function pollGamepad() {
+  gamepadX = 0;
+  const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (let i = 0; i < gamepads.length; i++) {
+    const gp = gamepads[i];
+    if (!gp || !gp.connected) continue;
+    const axisX = gp.axes[0] || 0;
+    if (Math.abs(axisX) > 0.15) gamepadX = axisX;
+    if (gp.buttons[14] && gp.buttons[14].pressed) gamepadX = -1;
+    if (gp.buttons[15] && gp.buttons[15].pressed) gamepadX = 1;
+    if (!running && gp.buttons[0] && gp.buttons[0].pressed) startGame();
+    break;
+  }
+}
+
+window.startGame = function startGame() {
+  player = { x: W/2, y: H-80, size: 46 };
+  enemies = [];
+  score = 0;
+  speed = 2.5;
+  spawnTimer = 0;
+  running = true;
+  mouseX = null;
+  overlay.style.display = 'none';
+  scoreEl.textContent = '0';
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+};
+
+function spawnEnemy() {
+  const types = ['🔥','💀','👾','☄️','⚡'];
+  enemies.push({
+    x: 30 + Math.random() * (W - 60),
+    y: -40,
+    size: 30 + Math.random() * 14,
+    speed: speed + Math.random() * 1.5,
+    emoji: types[Math.floor(Math.random() * types.length)],
+    wobble: Math.random() * Math.PI * 2
+  });
+}
+
+function update(dt) {
+  pollGamepad();
+
+  const moveSpeed = 6;
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= moveSpeed;
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += moveSpeed;
+
+  if (gamepadX !== 0) player.x += gamepadX * moveSpeed * 1.2;
+  if (mouseX !== null) player.x += (mouseX - player.x) * 0.25;
+  player.x = Math.max(player.size/2, Math.min(W - player.size/2, player.x));
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnEnemy();
+    spawnTimer = Math.max(250, 700 - score * 8);
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.y += e.speed * (dt / 16);
+    e.wobble += 0.05;
+    e.x += Math.sin(e.wobble) * 1.2;
+
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < (e.size + player.size) / 2.6) { gameOver(); return; }
+
+    if (e.y > H + 50) {
+      enemies.splice(i, 1);
+      score++;
+      scoreEl.textContent = score;
+      speed = 2.5 + score * 0.06;
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(255,184,77,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < W; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+  for (let i = 0; i < H; i += 40) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
+
+  enemies.forEach(e => {
+    ctx.font = `${e.size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e.emoji, e.x, e.y);
   });
 
-  canvas.addEventListener('touchstart', e => {
-    const rect = canvas.getBoundingClientRect();
-    mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
-    e.preventDefault();
-  }, { passive: false });
+  // 2D fallback (જો 3D મોડેલ નથી લોડ થયું)
+  if (!modelLoaded && avatarImg.complete && avatarImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+    ctx.drawImage(avatarImg, player.x - player.size/2, player.y - player.size/2, player.size, player.size);
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+    ctx.strokeStyle = (getProfile && getProfile().color) || '#ffb84d';
+    ctx.lineWidth = 3; ctx.stroke();
+  } else if (!modelLoaded) {
+    ctx.fillStyle = '#ffb84d';
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2); ctx.fill();
+  }
+}
 
-  canvas.addEventListener('touchmove', e => {
-    const rect = canvas.getBoundingClientRect();
-    mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
-    e.preventDefault();
-  }, { passive: false });
+function loop(now) {
+  if (!running) return;
+  const dt = Math.min(now - lastTime, 50);
+  lastTime = now;
+  update(dt);
+  draw();
 
-  canvas.addEventListener('touchend', () => {
-    mouseX = null;
-  });
+  // 3D પ્લેયરને 2D પ્લેયર x-સ્થિતિ સાથે સિંક કરો
+  const normalizedX = (player.x / W - 0.5) * 4;
+  heroGroup.position.x += (normalizedX - heroGroup.position.x) * 0.2;
+  heroGroup.position.y = 0.0;
 
-  function pollGamepad() {
-    gamepadX = 0;
+  resizeGL();
+  renderer.render(scene, camera);
+
+  if (running) requestAnimationFrame(loop);
+}
+
+function gameOver() {
+  running = false;
+  if (typeof getProfile === 'function' && typeof saveProfile === 'function') {
+    const p = getProfile();
+    p.totalGames = (p.totalGames || 0) + 1;
+    if (score > (p.highScore || 0)) p.highScore = score;
+    saveProfile(p);
+  }
+  overlay.style.display = 'flex';
+  overlay.innerHTML = `
+    <h2>💥 ગેમ ઓવર!</h2>
+    <p style="font-size:20px; margin:8px 0;">તમારો સ્કોર: <b style="color:#ffb84d;">${score}</b></p>
+    <p style="color:#9ca3af;">હાઈ સ્કોર: ${(typeof getProfile === 'function' && getProfile().highScore) || score}</p>
+    <button onclick="startGame()">🔁 ફરી રમો</button>
+  `;
+  // 2D કૅનવાસ રીસેટ
+  ctx.clearRect(0, 0, W, H);
+}
+
+window.addEventListener('gamepadconnected', (e) => { console.log('Gamepad connected:', e.gamepad.id); });
+
+let restartCooldown = false;
+setInterval(() => {
+  if (!running) {
     const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-    for (let i = 0; i < gamepads.length; i++) {
-      const gp = gamepads[i];
-      if (!gp || !gp.connected) continue;
-
-      const axisX = gp.axes[0] || 0;
-      if (Math.abs(axisX) > 0.15) gamepadX = axisX;
-      if (gp.buttons[14] && gp.buttons[14].pressed) gamepadX = -1;
-      if (gp.buttons[15] && gp.buttons[15].pressed) gamepadX = 1;
-
-      if (!running && gp.buttons[0] && gp.buttons[0].pressed) {
-        startGame();
-      }
-      break;
-    }
-  }
-
-  function startGame() {
-    player = { x: W/2, y: H-80, size: 46 };
-    enemies = [];
-    score = 0;
-    speed = 2.5;
-    spawnTimer = 0;
-    running = true;
-    mouseX = null;
-    overlay.style.display = 'none';
-    scoreEl.textContent = '0';
-    lastTime = performance.now();
-    requestAnimationFrame(loop);
-  }
-
-  function spawnEnemy() {
-    const types = ['🔥','💀','👾','☄️','⚡'];
-    enemies.push({
-      x: 30 + Math.random() * (W - 60),
-      y: -40,
-      size: 30 + Math.random() * 14,
-      speed: speed + Math.random() * 1.5,
-      emoji: types[Math.floor(Math.random() * types.length)],
-      wobble: Math.random() * Math.PI * 2
-    });
-  }
-
-  function update(dt) {
-    pollGamepad();
-
-    const moveSpeed = 6;
-    if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= moveSpeed;
-    if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += moveSpeed;
-
-    if (gamepadX !== 0) {
-      player.x += gamepadX * moveSpeed * 1.2;
-    }
-
-    if (mouseX !== null) {
-      player.x += (mouseX - player.x) * 0.25;
-    }
-    player.x = Math.max(player.size/2, Math.min(W - player.size/2, player.x));
-
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawnEnemy();
-      spawnTimer = Math.max(250, 700 - score * 8);
-    }
-
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const e = enemies[i];
-      e.y += e.speed * (dt / 16);
-      e.wobble += 0.05;
-      e.x += Math.sin(e.wobble) * 1.2;
-
-      const dx = e.x - player.x;
-      const dy = e.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist < (e.size + player.size) / 2.6) {
-        gameOver();
-        return;
-      }
-
-      if (e.y > H + 50) {
-        enemies.splice(i, 1);
-        score++;
-        scoreEl.textContent = score;
-        speed = 2.5 + score * 0.06;
-      }
-    }
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-
-    ctx.strokeStyle = 'rgba(255,184,77,0.06)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < W; i += 40) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke();
-    }
-    for (let i = 0; i < H; i += 40) {
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
-    }
-
-    enemies.forEach(e => {
-      ctx.font = `${e.size}px serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(e.emoji, e.x, e.y);
-    });
-
-    if (avatarImg.complete && avatarImg.naturalWidth > 0) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(avatarImg, player.x - player.size/2, player.y - player.size/2, player.size, player.size);
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
-      ctx.strokeStyle = (getProfile && getProfile().color) || '#ffb84d';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = '#ffb84d';
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  function loop(now) {
-    if (!running) return;
-    const dt = Math.min(now - lastTime, 50);
-    lastTime = now;
-    update(dt);
-    draw();
-    if (running) requestAnimationFrame(loop);
-  }
-
-  function gameOver() {
-    running = false;
-
-    if (typeof getProfile === 'function' && typeof saveProfile === 'function') {
-      const p = getProfile();
-      p.totalGames = (p.totalGames || 0) + 1;
-      if (score > (p.highScore || 0)) p.highScore = score;
-      saveProfile(p);
-    }
-
-    overlay.style.display = 'flex';
-    overlay.innerHTML = `
-      <h2>💥 ગેમ ઓવર!</h2>
-      <p style="font-size:20px; margin:8px 0;">તમારો સ્કોર: <b style="color:#ffb84d;">${score}</b></p>
-      <p style="color:#9ca3af;">હાઈ સ્કોર: ${(typeof getProfile === 'function' && getProfile().highScore) || score}</p>
-      <button onclick="startGame()">🔁 ફરી રમો</button>
-    `;
-  }
-
-  window.addEventListener('gamepadconnected', (e) => {
-    console.log('Gamepad connected:', e.gamepad.id);
-  });
-
-  let restartCooldown = false;
-  setInterval(() => {
-    if (!running) {
-      const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const gp of gamepads) {
-        if (gp && gp.connected) {
-          if (gp.buttons[0] && gp.buttons[0].pressed && !restartCooldown) {
-            restartCooldown = true;
-            startGame();
-            setTimeout(() => { restartCooldown = false; }, 500);
-            break;
-          }
-          if (gp.buttons[1] && gp.buttons[1].pressed) {
-            window.location.href = 'index.html';
-            break;
-          }
+    for (const gp of gamepads) {
+      if (gp && gp.connected) {
+        if (gp.buttons[0] && gp.buttons[0].pressed && !restartCooldown) {
+          restartCooldown = true; startGame();
+          setTimeout(() => { restartCooldown = false; }, 500); break;
         }
+        if (gp.buttons[1] && gp.buttons[1].pressed) { window.location.href = 'index.html'; break; }
       }
     }
-  }, 200);
+  }
+}, 200);
 </script>
 
+<script src="avatar.js"></script>
 <script src="voice-bridge.js"></script>
 <script src="game-upgrade.js"></script>
 <script src="mobile-fit.js"></script>
