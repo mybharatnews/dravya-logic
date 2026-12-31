@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Cyber Rail 3D — Advanced Neon Runner</title>
+<title>Cyber Rail 3D — Cartoon Avatar Edition</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   body, html { width: 100%; height: 100%; overflow: hidden; background: #05020e; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #fff; }
@@ -49,6 +49,13 @@
   .btn-primary:active { transform: scale(0.97); }
   #new-best-badge { display: none; background: #ffd700; color: #120800; font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: 12px; letter-spacing: 1px; margin-bottom: 10px; box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
   #speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.22) 100%); opacity: 0; transition: opacity 0.2s; }
+
+  .avatar-picker { display: flex; gap: 10px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+  .avatar-btn { background: rgba(10, 6, 26, 0.9); border: 2px solid rgba(0, 240, 255, 0.4); border-radius: 12px; padding: 8px 14px; cursor: pointer; color: #fff; font-weight: 700; font-size: 12px; transition: 0.15s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .avatar-btn:hover { border-color: #ffd700; transform: translateY(-2px); }
+  .avatar-btn.active { border-color: #ffd700; box-shadow: 0 0 18px rgba(255, 215, 0, 0.6); }
+  .avatar-btn .emoji { font-size: 26px; }
+  .avatar-btn .nm { font-size: 10px; letter-spacing: 0.5px; color: #b8d8ff; }
 </style>
 </head>
 <body>
@@ -76,7 +83,7 @@
 
   <div class="overlay" id="start-overlay">
     <div class="title">Cyber Rail 3D</div>
-    <div class="subtitle">Advanced Neon Runner • Custom Avatar Edition</div>
+    <div class="subtitle">Cartoon Heroes • Neon Runner</div>
     <div class="panel">
       <div class="controls-grid">
         <div><span class="key">A</span>/<span class="key">D</span> or <span class="key">←</span><span class="key">→</span></div><div>Switch Lanes</div>
@@ -85,6 +92,13 @@
         <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause Game</div>
         <div>Swipe</div><div>Mobile Touch Controls</div>
         <div>🎮</div><div>Gamepad Supported</div>
+      </div>
+      <div style="margin-top:14px; font-size:11px; color:#7ceeff; letter-spacing:1.5px; text-transform:uppercase;">Choose Your Hero</div>
+      <div class="avatar-picker" id="avatarPicker">
+        <button class="avatar-btn active" data-hero="bheem"><span class="emoji">🟡</span><span class="nm">Chhota Bheem</span></button>
+        <button class="avatar-btn" data-hero="chutki"><span class="emoji">🌸</span><span class="nm">Chutki</span></button>
+        <button class="avatar-btn" data-hero="krishna"><span class="emoji">🪈</span><span class="nm">Krishna</span></button>
+        <button class="avatar-btn" data-hero="superman"><span class="emoji">🦸</span><span class="nm">Superman</span></button>
       </div>
     </div>
     <button class="btn-primary" id="btn-start" onclick="window.__gameStart && window.__gameStart()">Start Run</button>
@@ -229,101 +243,206 @@
     const sun = new THREE.Mesh(new THREE.CircleGeometry(28, 32), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.4 }));
     sun.position.set(0, 18, -165); scene.add(sun);
 
+    // =====================================================
+    // CARTOON HERO AVATARS
+    // =====================================================
     const player = new THREE.Group();
     const avatarRoot = new THREE.Group();
     player.add(avatarRoot);
+    scene.add(player);
 
-    const pMats = {
-      suit: new THREE.MeshStandardMaterial({ color: 0x223366, metalness: 0.45, roughness: 0.4 }),
-      armor: new THREE.MeshStandardMaterial({ color: 0x3a55aa, metalness: 0.6, roughness: 0.25 }),
-      trimCyan: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
-      trimPink: new THREE.MeshBasicMaterial({ color: 0xff2e97 }),
-      jetFlame: new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.9 }),
-      scarf: new THREE.MeshStandardMaterial({ color: 0xff2e97, emissive: 0xff1177, emissiveIntensity: 0.85, side: THREE.DoubleSide })
-    };
+    let heroParts = {};
+    let currentHero = 'bheem';
 
-    const torsoGroup = new THREE.Group();
-    torsoGroup.position.set(0, 1.32, 0);
-    avatarRoot.add(torsoGroup);
-
-    torsoGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.34), pMats.suit)).position.set(0, -0.32, 0);
-    torsoGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.08, 0.37), pMats.trimCyan)).position.set(0, -0.22, 0);
-    torsoGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.34, 8), pMats.suit)).position.set(0, -0.06, 0);
-    torsoGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.40), pMats.armor)).position.set(0, 0.20, 0);
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.05, 6, 12), pMats.armor);
-    collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.43, 0); torsoGroup.add(collar);
-
-    [-0.43, 0.43].forEach(sx => {
-      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), pMats.armor);
-      pauldron.scale.set(1.0, 0.78, 1.15); pauldron.position.set(sx, 0.34, 0); torsoGroup.add(pauldron);
-      const pStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.24), pMats.trimCyan);
-      pStrip.position.set(sx + (sx > 0 ? 0.06 : -0.06), 0.38, 0); torsoGroup.add(pStrip);
-    });
-
-    const jetpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.22), pMats.armor);
-    jetpack.position.set(0, 0.20, 0.26); torsoGroup.add(jetpack);
-
-    const jetFlames = [];
-    [-0.14, 0.14].forEach(nx => {
-      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.10, 0.18, 8), pMats.suit);
-      nozzle.position.set(nx, -0.04, 0.28); torsoGroup.add(nozzle);
-      const glowRing = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 10), pMats.trimCyan);
-      glowRing.rotation.x = Math.PI / 2; glowRing.position.set(nx, -0.11, 0.28); torsoGroup.add(glowRing);
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.48, 8), pMats.jetFlame);
-      flame.rotation.x = Math.PI; flame.position.set(nx, -0.34, 0.28); torsoGroup.add(flame);
-      jetFlames.push(flame);
-    });
-
-    const scarfSegs = [];
-    for (let i = 0; i < 4; i++) {
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.18 - i * 0.02, 0.035, 0.34), pMats.scarf);
-      seg.position.set(0, 0.40 - i * 0.06, 0.28 + i * 0.28); torsoGroup.add(seg); scarfSegs.push(seg);
+    function clearAvatar() {
+      while (avatarRoot.children.length > 0) avatarRoot.remove(avatarRoot.children[0]);
+      heroParts = {};
     }
 
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.62, 0); torsoGroup.add(headGroup);
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), pMats.armor);
-    helmet.scale.set(0.95, 1.04, 1.08); headGroup.add(helmet);
+    function buildBheem() {
+      const g = new THREE.Group(); avatarRoot.add(g);
+      // પીળો ધોતી/પોશાક
+      const yellow = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.6 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.7 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.8 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: 0.5 });
 
-    const avatarTexture = new THREE.TextureLoader().load('my-avatar.png', undefined, undefined, () => {
-      if (avatarPlane) avatarPlane.visible = false;
+      // પગ
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.55, 8), skin); legL.position.set(-0.2, 0.35, 0); g.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.2; g.add(legR);
+      // ધોતી
+      const dhoti = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.4, 10), yellow); dhoti.position.set(0, 0.55, 0); g.add(dhoti);
+      // શરીર
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.65, 10), yellow); torso.position.set(0, 1.02, 0); g.add(torso);
+      // પટ્ટો (red sash)
+      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 6, 14), red); sash.rotation.x = Math.PI / 2; sash.position.set(0, 0.82, 0); g.add(sash);
+      // હાથ
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.55, 8), skin); armL.position.set(-0.52, 1.05, 0); armL.rotation.z = 0.25; g.add(armL);
+      const armR = armL.clone(); armR.position.x = 0.52; armR.rotation.z = -0.25; g.add(armR);
+      // ગોળ માથું
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), skin); head.position.set(0, 1.62, 0); g.add(head);
+      // વાળ
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), dark); hair.position.set(0, 1.66, 0); g.add(hair);
+      // આંખો (મોટી સફેદ + કાળી)
+      const eyeW = new THREE.MeshStandardMaterial({ color: 0xffffff });
+      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      [-0.13, 0.13].forEach(x => {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), eyeW); w.position.set(x, 1.64, 0.31); w.scale.z = 0.6; g.add(w);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeB); b.position.set(x, 1.64, 0.37); g.add(b);
+      });
+      // સ્મિત
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.5, 0.34); smile.rotation.x = Math.PI; g.add(smile);
+      // ટોપી (પીળી પાઘડી જેવી)
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.18, 12), yellow); cap.position.set(0, 1.96, 0); g.add(cap);
+      const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), yellow); capTop.position.set(0, 2.04, 0); g.add(capTop);
+      // મોરપીંછ જેવું લાલ બિંદુ
+      const feather = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 6), red); feather.position.set(0.25, 2.2, 0); feather.rotation.z = -0.4; g.add(feather);
+
+      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'bheem' };
+    }
+
+    function buildChutki() {
+      const g = new THREE.Group(); avatarRoot.add(g);
+      const pink = new THREE.MeshStandardMaterial({ color: 0xff66aa, roughness: 0.6 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xf2c29b, roughness: 0.7 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.8 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.55, 8), skin); legL.position.set(-0.18, 0.35, 0); g.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.18; g.add(legR);
+      // ફ્રોક (pink dress)
+      const dress = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.85, 12), pink); dress.position.set(0, 0.85, 0); g.add(dress);
+      // શરીર
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.45, 10), pink); torso.position.set(0, 1.2, 0); g.add(torso);
+      // હાથ
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.5, 8), skin); armL.position.set(-0.45, 1.2, 0); armL.rotation.z = 0.3; g.add(armL);
+      const armR = armL.clone(); armR.position.x = 0.45; armR.rotation.z = -0.3; g.add(armR);
+      // માથું
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), skin); head.position.set(0, 1.72, 0); g.add(head);
+      // વાળ (લાંબા વાળ)
+      const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), dark); hairBack.position.set(0, 1.76, -0.06); g.add(hairBack);
+      const ponyL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.5, 8), dark); ponyL.position.set(-0.28, 1.55, -0.1); ponyL.rotation.z = 0.3; g.add(ponyL);
+      const ponyR = ponyL.clone(); ponyR.position.x = 0.28; ponyR.rotation.z = -0.3; g.add(ponyR);
+      // આંખો
+      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      [-0.12, 0.12].forEach(x => {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), white); w.position.set(x, 1.74, 0.29); w.scale.z = 0.6; g.add(w);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeB); b.position.set(x, 1.74, 0.35); g.add(b);
+      });
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.6, 0.32); smile.rotation.x = Math.PI; g.add(smile);
+      // ફૂલ
+      const flower = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.12, 8), white); flower.position.set(0.25, 2.0, 0.05); g.add(flower);
+
+      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'chutki' };
+    }
+
+    function buildKrishna() {
+      const g = new THREE.Group(); avatarRoot.add(g);
+      const blue = new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.5 });
+      const yellow = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.6 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.8 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xffffff });
+      const peacock = new THREE.MeshStandardMaterial({ color: 0x00a0a0, roughness: 0.5 });
+
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.55, 8), blue); legL.position.set(-0.18, 0.35, 0); g.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.18; g.add(legR);
+      // પીળું ધોતી
+      const dhoti = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.36, 0.38, 10), yellow); dhoti.position.set(0, 0.55, 0); g.add(dhoti);
+      // શરીર (વાદળી)
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.6, 10), blue); torso.position.set(0, 1.02, 0); g.add(torso);
+      // આભૂષણ (gold necklace)
+      const neck = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.05, 6, 14), yellow); neck.rotation.x = Math.PI / 2; neck.position.set(0, 1.32, 0); g.add(neck);
+      // હાથ
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.55, 8), blue); armL.position.set(-0.48, 1.05, 0); armL.rotation.z = 0.25; g.add(armL);
+      const armR = armL.clone(); armR.position.x = 0.48; armR.rotation.z = -0.25; g.add(armR);
+      // માથું
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), blue); head.position.set(0, 1.6, 0); g.add(head);
+      // વાળ
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), dark); hair.position.set(0, 1.64, 0); g.add(hair);
+      // મોરપીંછ
+      const feather = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 8), peacock); feather.position.set(0, 2.1, -0.1); g.add(feather);
+      const eyeSpot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), yellow); eyeSpot.position.set(0, 2.18, -0.14); g.add(eyeSpot);
+      // આંખો
+      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      [-0.12, 0.12].forEach(x => {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), white); w.position.set(x, 1.64, 0.29); w.scale.z = 0.6; g.add(w);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeB); b.position.set(x, 1.64, 0.35); g.add(b);
+      });
+      // સ્મિત
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.5, 0.32); smile.rotation.x = Math.PI; g.add(smile);
+      // વાંસળી (flute)
+      const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8), yellow);
+      flute.rotation.z = Math.PI / 2; flute.position.set(0.25, 1.15, 0.35); g.add(flute);
+
+      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'krishna' };
+    }
+
+    function buildSuperman() {
+      const g = new THREE.Group(); avatarRoot.add(g);
+      const blue = new THREE.MeshStandardMaterial({ color: 0x1a3a8a, roughness: 0.4, metalness: 0.3 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xd11a1a, roughness: 0.5 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xf2c29b, roughness: 0.7 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 });
+      const yellow = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.4 });
+
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.6, 8), blue); legL.position.set(-0.2, 0.38, 0); g.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.2; g.add(legR);
+      // લાલ ટ્રંક/બૂટ
+      const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.42), red); bootL.position.set(-0.2, 0.12, 0.05); g.add(bootL);
+      const bootR = bootL.clone(); bootR.position.x = 0.2; g.add(bootR);
+      // શરીર (વાદળી)
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.7, 10), blue); torso.position.set(0, 1.05, 0); g.add(torso);
+      // લાલ ટ્રંક્સ + પટ્ટો
+      const trunks = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.4, 0.25, 10), red); trunks.position.set(0, 0.75, 0); g.add(trunks);
+      // S શીલ્ડ (પીળું)
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.06), yellow); shield.position.set(0, 1.15, 0.41); g.add(shield);
+      const shieldRed = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.07), red); shieldRed.position.set(0, 1.15, 0.42); g.add(shieldRed);
+      // કેપ (લાલ)
+      const capeGeo = new THREE.PlaneGeometry(0.9, 1.2);
+      const cape = new THREE.Mesh(capeGeo, new THREE.MeshStandardMaterial({ color: 0xd11a1a, side: THREE.DoubleSide, roughness: 0.6 }));
+      cape.position.set(0, 1.05, -0.36); g.add(cape);
+      // હાથ
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.6, 8), blue); armL.position.set(-0.52, 1.05, 0); armL.rotation.z = 0.25; g.add(armL);
+      const armR = armL.clone(); armR.position.x = 0.52; armR.rotation.z = -0.25; g.add(armR);
+      // માથું
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), skin); head.position.set(0, 1.62, 0); g.add(head);
+      // વાળ (કાળા, લટવાળા)
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), dark); hair.position.set(0, 1.66, 0); g.add(hair);
+      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 10), dark); curl.position.set(0, 1.72, 0.33); g.add(curl);
+      // આંખો
+      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      [-0.12, 0.12].forEach(x => {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffffff })); w.position.set(x, 1.64, 0.3); w.scale.z = 0.6; g.add(w);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeB); b.position.set(x, 1.64, 0.36); g.add(b);
+      });
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.5, 0.33); smile.rotation.x = Math.PI; g.add(smile);
+
+      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'superman' };
+    }
+
+    function setHero(name) {
+      currentHero = name;
+      clearAvatar();
+      if (name === 'bheem') buildBheem();
+      else if (name === 'chutki') buildChutki();
+      else if (name === 'krishna') buildKrishna();
+      else if (name === 'superman') buildSuperman();
+      document.querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('active', b.dataset.hero === name));
+    }
+
+    document.getElementById('avatarPicker').addEventListener('click', e => {
+      const btn = e.target.closest('.avatar-btn');
+      if (!btn) return;
+      setHero(btn.dataset.hero);
+      AudioSys.lane();
     });
-    const avatarPlane = new THREE.Mesh(new THREE.CircleGeometry(0.20, 20), new THREE.MeshBasicMaterial({ map: avatarTexture, transparent: true }));
-    avatarPlane.position.set(0, 0.02, -0.25); headGroup.add(avatarPlane);
 
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.05), pMats.trimCyan);
-    visor.position.set(0, 0.02, -0.24); headGroup.add(visor);
-
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.44), pMats.trimPink);
-    fin.position.set(0, 0.24, 0.04); headGroup.add(fin);
-
-    function createLeg(xOffset) {
-      const hipPivot = new THREE.Group(); hipPivot.position.set(xOffset, 0.96, 0); avatarRoot.add(hipPivot);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.44, 8), pMats.suit); thigh.position.set(0, -0.22, 0); hipPivot.add(thigh);
-      const kneePivot = new THREE.Group(); kneePivot.position.set(0, -0.44, 0); hipPivot.add(kneePivot);
-      const kneePad = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), pMats.trimCyan); kneePad.position.set(0, 0, -0.04); kneePivot.add(kneePad);
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.42, 8), pMats.armor); shin.position.set(0, -0.21, 0); kneePivot.add(shin);
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.14, 0.34), pMats.armor); boot.position.set(0, -0.45, -0.05); kneePivot.add(boot);
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.04, 0.35), pMats.trimCyan); sole.position.set(0, -0.51, -0.05); kneePivot.add(sole);
-      return { hip: hipPivot, knee: kneePivot };
-    }
-    function createArm(xOffset) {
-      const shPivot = new THREE.Group(); shPivot.position.set(xOffset, 0.30, 0); torsoGroup.add(shPivot);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.34, 8), pMats.suit); upper.position.set(0, -0.17, 0); shPivot.add(upper);
-      const elbowPivot = new THREE.Group(); elbowPivot.position.set(0, -0.34, 0); shPivot.add(elbowPivot);
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.32, 8), pMats.armor); forearm.position.set(0, -0.16, 0); elbowPivot.add(forearm);
-      const wrist = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 6, 8), pMats.trimCyan); wrist.rotation.x = Math.PI / 2; wrist.position.set(0, -0.26, 0); elbowPivot.add(wrist);
-      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), pMats.suit); glove.position.set(0, -0.33, 0); elbowPivot.add(glove);
-      return { shoulder: shPivot, elbow: elbowPivot };
-    }
-    const leftLeg = createLeg(-0.19), rightLeg = createLeg(0.19);
-    const leftArm = createArm(-0.46), rightArm = createArm(0.46);
+    setHero('bheem');
 
     const shieldFX = new THREE.Mesh(new THREE.SphereGeometry(1.42, 18, 14), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28, wireframe: true }));
     shieldFX.position.y = 1.15; shieldFX.visible = false; player.add(shieldFX);
     const magnetFX = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.8 }));
     magnetFX.rotation.x = Math.PI / 2; magnetFX.position.y = 1.0; magnetFX.visible = false; player.add(magnetFX);
-    scene.add(player);
 
     let state = 'start';
     let currentLane = 1, targetX = LANES[1];
@@ -569,40 +688,25 @@
         if (isSliding) { slideTimer -= dt; if (slideTimer <= 0) isSliding = false; }
         runCycle += dt * (speed * 0.52);
 
-        if (isSliding) {
-          avatarRoot.position.y += (-0.52 - avatarRoot.position.y) * Math.min(1, dt * 18);
-          torsoGroup.rotation.x += (-0.75 - torsoGroup.rotation.x) * Math.min(1, dt * 18);
-          leftLeg.hip.rotation.x = 1.15; leftLeg.knee.rotation.x = -0.35;
-          rightLeg.hip.rotation.x = 0.25; rightLeg.knee.rotation.x = -1.75;
-          leftArm.shoulder.rotation.x = -0.45; rightArm.shoulder.rotation.x = -0.45;
-          leftArm.elbow.rotation.x = 0.7; rightArm.elbow.rotation.x = 0.7;
-        } else if (!isGrounded) {
-          avatarRoot.position.y += (0 - avatarRoot.position.y) * Math.min(1, dt * 16);
-          torsoGroup.rotation.x += (0.28 - torsoGroup.rotation.x) * Math.min(1, dt * 14);
-          leftLeg.hip.rotation.x = 0.85; leftLeg.knee.rotation.x = -1.25;
-          rightLeg.hip.rotation.x = -0.35; rightLeg.knee.rotation.x = -0.75;
-          leftArm.shoulder.rotation.x = -1.05; rightArm.shoulder.rotation.x = 0.65;
-          leftArm.elbow.rotation.x = 1.1; rightArm.elbow.rotation.x = 0.9;
-        } else {
-          avatarRoot.position.y = Math.abs(Math.sin(runCycle)) * 0.14;
-          torsoGroup.rotation.x += (0.22 - torsoGroup.rotation.x) * Math.min(1, dt * 14);
-          torsoGroup.rotation.y = Math.sin(runCycle) * 0.11;
-          const lSwing = Math.sin(runCycle), rSwing = -lSwing;
-          leftLeg.hip.rotation.x = lSwing * 0.92; leftLeg.knee.rotation.x = Math.min(0, -Math.max(0, -lSwing) * 1.15 - 0.15);
-          rightLeg.hip.rotation.x = rSwing * 0.92; rightLeg.knee.rotation.x = Math.min(0, -Math.max(0, -rSwing) * 1.15 - 0.15);
-          leftArm.shoulder.rotation.x = rSwing * 0.88; leftArm.elbow.rotation.x = 0.95 + rSwing * 0.2;
-          rightArm.shoulder.rotation.x = lSwing * 0.88; rightArm.elbow.rotation.x = 0.95 + lSwing * 0.2;
+        if (heroParts.root) {
+          if (isSliding) {
+            avatarRoot.position.y += (-0.52 - avatarRoot.position.y) * Math.min(1, dt * 18);
+            heroParts.root.rotation.x += (-0.75 - heroParts.root.rotation.x) * Math.min(1, dt * 18);
+            if (heroParts.legL) heroParts.legL.rotation.x = 1.15;
+            if (heroParts.legR) heroParts.legR.rotation.x = 0.25;
+          } else if (!isGrounded) {
+            avatarRoot.position.y += (0 - avatarRoot.position.y) * Math.min(1, dt * 16);
+            heroParts.root.rotation.x += (0.28 - heroParts.root.rotation.x) * Math.min(1, dt * 14);
+            if (heroParts.legL) heroParts.legL.rotation.x = 0.85;
+            if (heroParts.legR) heroParts.legR.rotation.x = -0.35;
+          } else {
+            avatarRoot.position.y = Math.abs(Math.sin(runCycle)) * 0.14;
+            heroParts.root.rotation.x += (0.2 - heroParts.root.rotation.x) * Math.min(1, dt * 14);
+            const lSwing = Math.sin(runCycle), rSwing = -lSwing;
+            if (heroParts.legL) heroParts.legL.rotation.x = lSwing * 0.92;
+            if (heroParts.legR) heroParts.legR.rotation.x = rSwing * 0.92;
+          }
         }
-
-        jetFlames.forEach((fl, idx) => {
-          const boost = !isGrounded ? 1.55 : 0.75;
-          fl.scale.set(1, boost + Math.sin(now * 0.03 + idx * 2) * 0.35, 1);
-        });
-        scarfSegs.forEach((seg, idx) => {
-          seg.position.x = Math.sin(now * 0.015 - idx * 0.9) * (0.04 + idx * 0.045) - dx * idx * 0.7;
-          seg.position.y = 0.40 - idx * 0.045 + Math.cos(now * 0.018 - idx * 0.8) * 0.035;
-          seg.rotation.y = Math.cos(now * 0.015 - idx * 0.9) * 0.22;
-        });
 
         const worldDt = dt * slowFactor;
         sleepers.forEach(s => { s.position.z += speed * worldDt; if (s.position.z > 14) s.position.z -= 214; });
@@ -663,17 +767,10 @@
       } else if (state === 'start') {
         sleepers.forEach(s => { s.position.z += 12 * dt; if (s.position.z > 14) s.position.z -= 214; });
         arches.forEach(a => { a.position.z += 12 * dt; if (a.position.z > 14) a.position.z -= 200; });
-        avatarRoot.position.y = Math.sin(now * 0.004) * 0.06;
-        torsoGroup.rotation.x = 0.08;
-        leftLeg.hip.rotation.x = 0.08; leftLeg.knee.rotation.x = -0.15;
-        rightLeg.hip.rotation.x = -0.08; rightLeg.knee.rotation.x = -0.15;
-        leftArm.shoulder.rotation.x = -0.15; leftArm.elbow.rotation.x = 0.65;
-        rightArm.shoulder.rotation.x = 0.15; rightArm.elbow.rotation.x = 0.65;
-        jetFlames.forEach((fl, idx) => { fl.scale.set(1, 0.55 + Math.sin(now * 0.02 + idx) * 0.18, 1); });
-        scarfSegs.forEach((seg, idx) => {
-          seg.position.x = Math.sin(now * 0.006 - idx * 0.8) * (0.04 + idx * 0.04);
-          seg.position.y = 0.40 - idx * 0.05 + Math.cos(now * 0.007 - idx * 0.7) * 0.03;
-        });
+        if (heroParts.root) {
+          avatarRoot.position.y = Math.sin(now * 0.004) * 0.06;
+          heroParts.root.rotation.x = 0.08;
+        }
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
