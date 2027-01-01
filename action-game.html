@@ -1,650 +1,299 @@
 <!DOCTYPE html>
 <html lang="gu">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Cyber Rail 3D — Realistic Hero Edition</title>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Action Runner - DRAVY LOGIC</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body, html { width: 100%; height: 100%; overflow: hidden; background: #05020e; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; }
-  #game-canvas { display: block; width: 100%; height: 100%; position: fixed; inset: 0; z-index: 1; }
-
-  #hud { position: fixed; top: 0; left: 0; width: 100%; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
-  .hud-group { display: flex; flex-direction: column; gap: 6px; }
-  .hud-card { background: rgba(10, 6, 26, 0.78); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 10px; padding: 7px 14px; backdrop-filter: blur(6px); }
-  .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; }
-  .hud-value { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.8); }
-  .hud-value.gold { color: #ffd700; }
-  .hud-value.pink { color: #ff2e97; }
-  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-  .hud-controls { display: flex; gap: 8px; pointer-events: auto; }
-  .icon-btn { background: rgba(10, 6, 26, 0.85); border: 1px solid rgba(0, 240, 255, 0.55); color: #00f0ff; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
-
-  #powerups-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 10; pointer-events: none; }
-  .pu-pill { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(10, 6, 26, 0.9); border: 1.5px solid #fff; font-size: 11px; font-weight: 700; }
-  .pu-bar { width: 60px; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; overflow: hidden; }
-  .pu-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
-  .pu-pill.magnet { border-color: #ff2e97; color: #ff85c0; }
-  .pu-pill.shield { border-color: #00f0ff; color: #80f8ff; }
-  .pu-pill.double { border-color: #ffd700; color: #ffe866; }
-  .pu-pill.slowmo { border-color: #a78bfa; color: #d8c8ff; }
-  .pu-pill.magnet .pu-fill { background: #ff2e97; }
-  .pu-pill.shield .pu-fill { background: #00f0ff; }
-  .pu-pill.double .pu-fill { background: #ffd700; }
-  .pu-pill.slowmo .pu-fill { background: #a78bfa; }
-
-  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(16, 6, 40, 0.5), rgba(4, 2, 12, 0.85)); backdrop-filter: blur(2px); z-index: 20; transition: opacity 0.25s; }
-  .overlay.hidden { opacity: 0; pointer-events: none; }
-  .title { font-size: clamp(28px, 5.5vw, 52px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; background: linear-gradient(90deg, #00f0ff, #ff2e97, #ffd700); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 6px; text-align: center; }
-  .subtitle { font-size: 12px; color: #b8d8ff; letter-spacing: 1.6px; margin-bottom: 16px; text-transform: uppercase; text-align: center; }
-  .panel { background: rgba(12, 8, 32, 0.85); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 16px; padding: 16px 22px; margin-bottom: 14px; min-width: 260px; max-width: 94vw; text-align: center; }
-  .controls-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 14px; font-size: 11px; color: #b8d8ff; text-align: left; }
-  .key { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgba(0, 240, 255, 0.2); border: 1px solid rgba(0, 240, 255, 0.6); color: #fff; font-weight: 700; font-size: 10px; }
-  .btn-primary { background: linear-gradient(135deg, #00f0ff, #ff2e97); color: #060212; border: none; border-radius: 999px; padding: 12px 36px; font-size: 15px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
-  .avatar-picker { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; max-height: 40vh; overflow-y: auto; padding: 4px; }
-  .avatar-btn { background: rgba(10, 6, 26, 0.9); border: 2px solid rgba(0, 240, 255, 0.4); border-radius: 12px; padding: 8px 12px; cursor: pointer; color: #fff; font-weight: 700; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: 0.15s; min-width: 70px; }
-  .avatar-btn:hover { border-color: #ffd700; transform: translateY(-2px); }
-  .avatar-btn.active { border-color: #ffd700; box-shadow: 0 0 18px rgba(255, 215, 0, 0.6); }
-  .avatar-btn .emoji { font-size: 24px; }
-  .avatar-btn .nm { font-size: 9px; letter-spacing: 0.5px; color: #b8d8ff; text-align: center; line-height: 1.1; }
-  .stats-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .stat-card { background: rgba(16, 35, 56, 0.85); border: 1px solid rgba(120, 200, 255, 0.22); border-radius: 12px; padding: 8px 16px; min-width: 86px; }
-  .stat-card .k { font-size: 9px; color: #91aabd; text-transform: uppercase; }
-  .stat-card .v { font-size: 19px; font-weight: 900; color: #ffd166; }
-  #new-best-badge { display: none; background: #ffd700; color: #120800; font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: 11px; margin-bottom: 8px; }
-  #speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.22) 100%); opacity: 0; transition: opacity 0.2s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; min-height: 100dvh; height: 100%;
+    background: #0a0e17; color: #fff;
+    font-family: 'Segoe UI', sans-serif; overflow: hidden;
+  }
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; padding: 4px 6px 8px; gap: 4px;
+  }
+  h1 { color: #ffb84d; font-size: clamp(1rem, 4vw, 1.25rem); text-align: center; line-height: 1.2; flex-shrink: 0; }
+  #gameWrap {
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 2px solid #1f2937; box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    width: 100%; max-width: 480px; flex: 1;
+    max-height: calc(100dvh - 100px); margin: 0 auto; background: #0f172a;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    background: #0f172a; touch-action: none;
+  }
+  #hud {
+    position: absolute; top: 12px; left: 12px; font-weight: 800; font-size: 15px;
+    background: rgba(0,0,0,0.55); padding: 6px 14px; border-radius: 10px;
+    pointer-events: none; z-index: 2;
+  }
+  #overlay {
+    position: absolute; inset: 0; background: rgba(10,14,23,0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; z-index: 3;
+  }
+  #overlay h2 { color: #ffb84d; margin-bottom: 10px; font-size: 1.3rem; }
+  #overlay p { font-size: 14px; color: #d1d5db; }
+  #overlay button {
+    margin-top: 16px; padding: 14px 32px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #ffb84d, #ff7a2f); color: #0a0e17;
+    font-weight: 800; font-size: 16px; cursor: pointer;
+  }
+  .controls { margin-top: 2px; color: #9ca3af; font-size: 12px; text-align: center; flex-shrink: 0; }
+  .back-link { margin-top: 2px; color: #ffb84d; text-decoration: none; font-weight: 600; font-size: 14px; padding: 4px 12px; flex-shrink: 0; }
 </style>
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
-  <div id="speed-lines"></div>
 
-  <div id="hud">
-    <div class="hud-group">
-      <div class="hud-card"><div class="hud-label">Score</div><div class="hud-value" id="hud-score">0</div></div>
-      <div style="display:flex; gap:8px;">
-        <div class="hud-card" style="padding:5px 10px;"><div class="hud-label">Coins</div><div class="hud-value gold" style="font-size:16px;" id="hud-coins">0</div></div>
-        <div class="hud-card" style="padding:5px 10px;"><div class="hud-label">Mult</div><div class="hud-value pink" style="font-size:16px;" id="hud-mult">x1</div></div>
-      </div>
-    </div>
-    <div class="hud-right">
-      <div class="hud-card" style="text-align:right; padding:5px 12px;"><div class="hud-label">Best</div><div class="hud-value gold" style="font-size:16px;" id="hud-best">0</div></div>
-      <div class="hud-controls">
-        <button class="icon-btn" id="btn-mute">🔊 SFX</button>
-        <button class="icon-btn" id="btn-pause">⏸ Pause</button>
-      </div>
+  <h1>⚔️ Action Runner</h1>
+
+  <div id="gameWrap">
+    <canvas id="game" width="420" height="560"></canvas>
+    <div id="hud">સ્કોર: <span id="score">0</span></div>
+    <div id="overlay">
+      <h2>તૈયાર છો?</h2>
+      <p>તમારા અવતારને દુશ્મનોથી બચાવો!</p>
+      <button onclick="startGame()">▶️ શરૂ કરો</button>
     </div>
   </div>
 
-  <div id="powerups-bar"></div>
+  <div class="controls">⌨️ તીર કી (← →) / 🎮 ગેમપેડ / માઉસ-ટચ થી ખસેડો</div>
+  <a href="index.html" class="back-link">← હોમ પર જાઓ</a>
 
-  <div class="overlay" id="start-overlay">
-    <div class="title">Cyber Rail 3D</div>
-    <div class="subtitle">Realistic Hero Edition • Neon Runner</div>
-    <div class="panel">
-      <div class="controls-grid">
-        <div><span class="key">A</span>/<span class="key">D</span> or <span class="key">←</span><span class="key">→</span></div><div>Switch Lanes</div>
-        <div><span class="key">W</span>/<span class="key">↑</span>/<span class="key">Space</span></div><div>Jump (Double!)</div>
-        <div><span class="key">S</span>/<span class="key">↓</span></div><div>Slide / Drop</div>
-        <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause</div>
-        <div>Swipe</div><div>Mobile Touch</div>
-        <div>🎮</div><div>Gamepad</div>
-      </div>
-      <div style="margin-top:14px; font-size:10px; color:#7ceeff; letter-spacing:1.5px; text-transform:uppercase;">Choose Your Hero</div>
-      <div class="avatar-picker" id="avatarPicker"></div>
-    </div>
-    <button class="btn-primary" id="btn-start" onclick="window.__gameStart && window.__gameStart()">Start Run</button>
-  </div>
+<script src="avatar.js"></script>
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const overlay = document.getElementById('overlay');
 
-  <div class="overlay hidden" id="pause-overlay">
-    <div class="title" style="font-size:40px;">Paused</div>
-    <button class="btn-primary" id="btn-resume">Resume</button>
-  </div>
+  const W = canvas.width, H = canvas.height;
+  let player = { x: W/2, y: H-80, size: 46 };
+  let enemies = [];
+  let score = 0;
+  let running = false;
+  let spawnTimer = 0;
+  let speed = 2.5;
+  let keys = {};
+  let lastTime = 0;
+  let avatarImg = new Image();
+  avatarImg.src = (typeof getAvatarURL === 'function') ? getAvatarURL() : '';
+  let mouseX = null;
+  let gamepadX = 0;
 
-  <div class="overlay hidden" id="gameover-overlay">
-    <div id="new-best-badge">★ NEW HIGH SCORE ★</div>
-    <div class="title" style="font-size:40px;">Run Terminated</div>
-    <div class="panel">
-      <div class="stats-grid">
-        <div class="stat-card"><div class="k">Score</div><div class="v" id="go-score">0</div></div>
-        <div class="stat-card"><div class="k">Best</div><div class="v" id="go-best">0</div></div>
-        <div class="stat-card"><div class="k">Coins</div><div class="v" id="go-coins">0</div></div>
-        <div class="stat-card"><div class="k">Distance</div><div class="v" id="go-dist">0m</div></div>
-      </div>
-    </div>
-    <button class="btn-primary" id="btn-restart" onclick="window.__gameStart && window.__gameStart()">Play Again</button>
-  </div>
+  document.addEventListener('keydown', e => { keys[e.key] = true; });
+  document.addEventListener('keyup', e => { keys[e.key] = false; });
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.clientX - rect.left) * (W / rect.width);
+  });
 
-    // ---------- Audio ----------
-    const AudioSys = {
-      ctx: null, muted: false,
-      init() { if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
-      tone(f, e, d, t = 'sine', v = 0.1) {
-        if (this.muted || !this.ctx) return;
-        const n = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, e), n + d);
-        g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
-        o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + d);
-      },
-      coin() { this.tone(880, 1480, 0.1, 'sine', 0.1); },
-      jump() { this.tone(220, 560, 0.15, 'triangle', 0.1); },
-      slide() { this.tone(300, 110, 0.16, 'sawtooth', 0.07); },
-      lane() { this.tone(360, 480, 0.05, 'sine', 0.06); },
-      powerup() { this.tone(440, 660, 0.1, 'triangle', 0.1); },
-      shieldBreak() { this.tone(520, 90, 0.25, 'sawtooth', 0.15); },
-      crash() { this.tone(160, 35, 0.4, 'sawtooth', 0.2); }
-    };
+  canvas.addEventListener('touchstart', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
+    e.preventDefault();
+  }, { passive: false });
 
-    // ---------- Scene ----------
-    const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.45;
+  canvas.addEventListener('touchmove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = (e.touches[0].clientX - rect.left) * (W / rect.width);
+    e.preventDefault();
+  }, { passive: false });
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0e0a24);
-    scene.fog = new THREE.FogExp2(0x0e0a24, 0.006);
+  canvas.addEventListener('touchend', () => {
+    mouseX = null;
+  });
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
-    camera.position.set(0, 5.6, 11.5);
-    camera.lookAt(0, 1.4, -18);
-
-    scene.add(new THREE.AmbientLight(0x8899ff, 1.6));
-    scene.add(new THREE.HemisphereLight(0x66ddff, 0x442266, 1.4));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    dirLight.position.set(8, 24, 14); scene.add(dirLight);
-    const dirLight2 = new THREE.DirectionalLight(0xff66aa, 1.0);
-    dirLight2.position.set(-8, 12, -10); scene.add(dirLight2);
-    const runnerLight = new THREE.PointLight(0x00f0ff, 4.0, 24);
-    runnerLight.position.set(0, 3, 2); scene.add(runnerLight);
-
-    const LANE_WIDTH = 3.2;
-    const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
-
-    const mats = {
-      rail: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
-      trackFloor: new THREE.MeshStandardMaterial({ color: 0x1a2048, roughness: 0.7 }),
-      sleeper: new THREE.MeshStandardMaterial({ color: 0x2a2060, roughness: 0.8 }),
-      barrierLow: new THREE.MeshStandardMaterial({ color: 0xff2e97, emissive: 0xff1177, emissiveIntensity: 0.8 }),
-      barrierHigh: new THREE.MeshStandardMaterial({ color: 0xff8800, emissive: 0xff5500, emissiveIntensity: 0.8 }),
-      trainBody: new THREE.MeshStandardMaterial({ color: 0x2a2850, metalness: 0.5, roughness: 0.4 }),
-      trainStripe: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
-      trainLight: new THREE.MeshBasicMaterial({ color: 0xfff5aa }),
-      coin: new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 1.0, metalness: 0.7, roughness: 0.2 }),
-      pillar: new THREE.MeshStandardMaterial({ color: 0x1a1440, metalness: 0.5, roughness: 0.5 }),
-      neonMagenta: new THREE.MeshBasicMaterial({ color: 0xff2e97 }),
-      neonCyan: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
-      neonGold: new THREE.MeshBasicMaterial({ color: 0xffd700 })
-    };
-
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 300), mats.trackFloor);
-    floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.02, -90); scene.add(floor);
-
-    for (let i = -1; i <= 1; i++) {
-      const lx = i * LANE_WIDTH;
-      [-0.85, 0.85].forEach(offset => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 260), mats.rail);
-        rail.position.set(lx + offset, 0.06, -90); scene.add(rail);
-      });
+  function pollGamepad() {
+    gamepadX = 0;
+    const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (let i = 0; i < gamepads.length; i++) {
+      const gp = gamepads[i];
+      if (!gp || !gp.connected) continue;
+      const axisX = gp.axes[0] || 0;
+      if (Math.abs(axisX) > 0.15) gamepadX = axisX;
+      if (gp.buttons[14] && gp.buttons[14].pressed) gamepadX = -1;
+      if (gp.buttons[15] && gp.buttons[15].pressed) gamepadX = 1;
+      if (!running && gp.buttons[0] && gp.buttons[0].pressed) {
+        startGame();
+      }
+      break;
     }
-    [-5.4, 5.4].forEach(x => {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 260), mats.neonMagenta);
-      curb.position.set(x, 0.2, -90); scene.add(curb);
+  }
+
+  function startGame() {
+    player = { x: W/2, y: H-80, size: 46 };
+    enemies = [];
+    score = 0;
+    speed = 2.5;
+    spawnTimer = 0;
+    running = true;
+    mouseX = null;
+    overlay.style.display = 'none';
+    scoreEl.textContent = '0';
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function spawnEnemy() {
+    const types = ['🔥','💀','👾','☄️','⚡'];
+    enemies.push({
+      x: 30 + Math.random() * (W - 60),
+      y: -40,
+      size: 30 + Math.random() * 14,
+      speed: speed + Math.random() * 1.5,
+      emoji: types[Math.floor(Math.random() * types.length)],
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  function update(dt) {
+    pollGamepad();
+
+    const moveSpeed = 6;
+    if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= moveSpeed;
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += moveSpeed;
+
+    if (gamepadX !== 0) {
+      player.x += gamepadX * moveSpeed * 1.2;
+    }
+
+    if (mouseX !== null) {
+      player.x += (mouseX - player.x) * 0.25;
+    }
+    player.x = Math.max(player.size/2, Math.min(W - player.size/2, player.x));
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      spawnTimer = Math.max(250, 700 - score * 8);
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.y += e.speed * (dt / 16);
+      e.wobble += 0.05;
+      e.x += Math.sin(e.wobble) * 1.2;
+
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < (e.size + player.size) / 2.6) {
+        gameOver();
+        return;
+      }
+
+      if (e.y > H + 50) {
+        enemies.splice(i, 1);
+        score++;
+        scoreEl.textContent = score;
+        speed = 2.5 + score * 0.06;
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(255,184,77,0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < W; i += 40) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke();
+    }
+    for (let i = 0; i < H; i += 40) {
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
+    }
+
+    enemies.forEach(e => {
+      ctx.font = `${e.size}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(e.emoji, e.x, e.y);
     });
 
-    const sleepers = [];
-    const sleeperGeo = new THREE.BoxGeometry(10.6, 0.1, 0.5);
-    for (let z = 14; z > -200; z -= 4) {
-      const s = new THREE.Mesh(sleeperGeo, mats.sleeper);
-      s.position.set(0, 0.01, z); scene.add(s); sleepers.push(s);
+    if (avatarImg.complete && avatarImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(avatarImg, player.x - player.size/2, player.y - player.size/2, player.size, player.size);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+      ctx.strokeStyle = (typeof getProfile === 'function' && getProfile().color) || '#ffb84d';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffb84d';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size/2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(now - lastTime, 50);
+    lastTime = now;
+    update(dt);
+    draw();
+    if (running) requestAnimationFrame(loop);
+  }
+
+  function gameOver() {
+    running = false;
+
+    if (typeof getProfile === 'function' && typeof saveProfile === 'function') {
+      const p = getProfile();
+      p.totalGames = (p.totalGames || 0) + 1;
+      if (score > (p.highScore || 0)) p.highScore = score;
+      saveProfile(p);
     }
 
-    const arches = [];
-    const archLegGeo = new THREE.BoxGeometry(0.6, 9, 0.6);
-    const archTopGeo = new THREE.BoxGeometry(14.6, 0.6, 0.6);
-    for (let z = 0; z > -200; z -= 26) {
-      const g = new THREE.Group();
-      const left = new THREE.Mesh(archLegGeo, mats.pillar); left.position.set(-7, 4.5, 0);
-      const right = new THREE.Mesh(archLegGeo, mats.pillar); right.position.set(7, 4.5, 0);
-      const top = new THREE.Mesh(archTopGeo, mats.pillar); top.position.set(0, 9, 0);
-      const glow = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.2, 0.2), (z % 52 === 0) ? mats.neonCyan : mats.neonMagenta);
-      glow.position.set(0, 8.65, 0.32);
-      g.add(left, right, top, glow); g.position.z = z; scene.add(g); arches.push(g);
-    }
+    overlay.style.display = 'flex';
+    overlay.innerHTML = `
+      <h2>💥 ગેમ ઓવર!</h2>
+      <p style="font-size:20px; margin:8px 0;">તમારો સ્કોર: <b style="color:#ffb84d;">${score}</b></p>
+      <p style="color:#9ca3af;">હાઈ સ્કોર: ${(typeof getProfile === 'function' && getProfile().highScore) || score}</p>
+      <button onclick="startGame()">🔁 ફરી રમો</button>
+    `;
+  }
 
-    const buildings = [];
-    const bGeo = new THREE.BoxGeometry(1, 1, 1);
-    for (let i = 0; i < 44; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const w = 5 + Math.random() * 8, h = 14 + Math.random() * 34, d = 6 + Math.random() * 10;
-      const bMat = new THREE.MeshStandardMaterial({ color: 0x151030, emissive: Math.random() > 0.5 ? 0x3a1060 : 0x104060, emissiveIntensity: 0.45, roughness: 0.7 });
-      const b = new THREE.Mesh(bGeo, bMat);
-      b.scale.set(w, h, d);
-      b.position.set(side * (12 + Math.random() * 18), h / 2 - 0.5, -Math.random() * 190);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 1.02), Math.random() > 0.5 ? mats.neonMagenta : mats.neonCyan);
-      strip.position.y = 0.48; b.add(strip); scene.add(b); buildings.push(b);
-    }
+  window.addEventListener('gamepadconnected', (e) => {
+    console.log('Gamepad connected:', e.gamepad.id);
+  });
 
-    const sun = new THREE.Mesh(new THREE.CircleGeometry(28, 32), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.4 }));
-    sun.position.set(0, 18, -165); scene.add(sun);
-
-    // ---------- 3D AVATAR ----------
-    const player = new THREE.Group();
-    const avatarRoot = new THREE.Group();
-    player.add(avatarRoot);
-    scene.add(player);
-
-    let avatarModel = null;
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-
-    // તમારા રિપોમાંની ફાઇલોના બરાબર નામ
-    const HEROES = [
-      { key: 'military',  file: 'Military_Male_02.mid.glb',  name: 'Military',  emoji: '🪖' },
-      { key: 'police',    file: 'Police_Male_01.mid.glb',    name: 'Police',    emoji: '👮' },
-      { key: 'medical',   file: 'Medical_Male_01.mid.glb',   name: 'Doctor',    emoji: '👨‍⚕️' },
-      { key: 'pilot',     file: 'Pilot_Male_01.mid.glb',     name: 'Pilot',     emoji: '👨‍✈️' },
-      { key: 'security',  file: 'Security_Male_01.mid.glb',  name: 'Security',  emoji: '💼' },
-      { key: 'business',  file: 'Business_Male_01.mid.glb',  name: 'Business',  emoji: '🤵' },
-      { key: 'fire',      file: 'Fire_Male_02.mid.glb',      name: 'Fireman',   emoji: '🧑‍🚒' },
-      { key: 'gardener',  file: 'Gardener_Male_01.mid.glb',  name: 'Gardener',  emoji: '🌿' }
-    ];
-
-    let currentHero = 'military';
-
-    function loadHero(heroKey) {
-      const hero = HEROES.find(h => h.key === heroKey);
-      if (!hero) return;
-      if (avatarModel) { avatarRoot.remove(avatarModel); avatarModel = null; }
-
-      loader.load(hero.file, (gltf) => {
-        avatarModel = gltf.scene;
-        const box = new THREE.Box3().setFromObject(avatarModel);
-        const size = box.getSize(new THREE.Vector3());
-        const scale = 1.9 / size.y;
-        avatarModel.scale.setScalar(scale);
-        avatarModel.position.y = -box.min.y * scale;
-        avatarModel.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-        avatarRoot.add(avatarModel);
-        const sub = document.querySelector('.subtitle');
-        if (sub) sub.textContent = hero.name + ' • Neon Runner';
-      }, undefined, () => {
-        console.warn(hero.file + ' લોડ નથી થયું');
-      });
-    }
-
-    const picker = document.getElementById('avatarPicker');
-    picker.innerHTML = HEROES.map(h => 
-      `<button class="avatar-btn${h.key === currentHero ? ' active' : ''}" data-hero="${h.key}">
-        <span class="emoji">${h.emoji}</span><span class="nm">${h.name}</span>
-      </button>`
-    ).join('');
-
-    picker.addEventListener('click', e => {
-      const btn = e.target.closest('.avatar-btn');
-      if (!btn) return;
-      currentHero = btn.dataset.hero;
-      loadHero(currentHero);
-      AudioSys.lane();
-      document.querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('active', b.dataset.hero === currentHero));
-    });
-
-    loadHero(currentHero);
-
-    const shieldFX = new THREE.Mesh(new THREE.SphereGeometry(1.42, 18, 14), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28, wireframe: true }));
-    shieldFX.position.y = 1.15; shieldFX.visible = false; player.add(shieldFX);
-    const magnetFX = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.8 }));
-    magnetFX.rotation.x = Math.PI / 2; magnetFX.position.y = 1.0; magnetFX.visible = false; player.add(magnetFX);
-
-    // ---------- Game State ----------
-    let state = 'start';
-    let currentLane = 1, targetX = LANES[1];
-    let playerY = 0, velY = 0, isGrounded = true, jumpsLeft = 2;
-    let isSliding = false, slideTimer = 0;
-    let speed = 28, maxSpeed = 62, distance = 0, score = 0, coins = 0;
-    let bestScore = parseInt(localStorage.getItem('cyberRail3D_best') || '0', 10);
-    const powerups = { magnet: 0, shield: 0, double: 0, slowmo: 0 };
-    const PU_DURATION = 10;
-    let obstacles = [], coinMeshes = [], puMeshes = [], particles = [];
-    let spawnTimer = 0, screenShake = 0;
-
-    const hudScore = document.getElementById('hud-score');
-    const hudCoins = document.getElementById('hud-coins');
-    const hudMult = document.getElementById('hud-mult');
-    const hudBest = document.getElementById('hud-best');
-    const puBar = document.getElementById('powerups-bar');
-    const speedLines = document.getElementById('speed-lines');
-    hudBest.textContent = bestScore;
-
-    function createLowBarrier(lane) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 0.65), mats.barrierLow); body.position.y = 0.58;
-      const top = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.18, 0.7), mats.neonGold); top.position.y = 1.18;
-      g.add(body, top); g.position.set(LANES[lane], 0, -145);
-      g.userData = { type: 'low', w: 2.3, h: 1.25, d: 0.7 };
-      scene.add(g); return g;
-    }
-    function createHighBarrier(lane) {
-      const g = new THREE.Group();
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.35, 0.7), mats.barrierHigh); beam.position.y = 2.05;
-      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.7, 0.45), mats.pillar); lLeg.position.set(-1.18, 1.35, 0);
-      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.7, 0.45), mats.pillar); rLeg.position.set(1.18, 1.35, 0);
-      const glow = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 0.72), mats.neonCyan); glow.position.y = 1.38;
-      g.add(beam, lLeg, rLeg, glow); g.position.set(LANES[lane], 0, -145);
-      g.userData = { type: 'high', w: 2.4, h: 2.6, d: 0.7, clearanceY: 1.25 };
-      scene.add(g); return g;
-    }
-    function createTrain(lane, oncoming = false) {
-      const g = new THREE.Group();
-      const length = oncoming ? 13 : 11;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.45, 2.95, length), mats.trainBody); body.position.y = 1.5;
-      const stripeL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, length + 0.05), oncoming ? mats.neonMagenta : mats.trainStripe); stripeL.position.set(-1.23, 1.75, 0);
-      const stripeR = stripeL.clone(); stripeR.position.x = 1.23;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.2, length - 0.6), mats.pillar); roof.position.y = 3.04;
-      const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.14), mats.trainLight); hl1.position.set(-0.68, 0.9, length / 2 + 0.03);
-      const hl2 = hl1.clone(); hl2.position.x = 0.68;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 0.1), oncoming ? mats.neonMagenta : mats.neonCyan); win.position.set(0, 2.15, length / 2 + 0.03);
-      g.add(body, stripeL, stripeR, roof, hl1, hl2, win);
-      g.position.set(LANES[lane], 0, -155);
-      g.userData = { type: 'train', w: 2.35, h: 3.05, d: length, oncoming, extraSpeed: oncoming ? 18 : 0 };
-      scene.add(g); return g;
-    }
-    function createCoin(lane, z, y = 1.1) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 14), mats.coin);
-      mesh.rotation.x = Math.PI / 2; mesh.position.set(LANES[lane], y, z);
-      scene.add(mesh); coinMeshes.push(mesh);
-    }
-    function createPowerup(lane, z) {
-      const types = ['magnet', 'shield', 'double', 'slowmo'];
-      const type = types[Math.floor(Math.random() * types.length)];
-      const colorMap = { magnet: 0xff2e97, shield: 0x00f0ff, double: 0xffd700, slowmo: 0xa78bfa };
-      const geo = type === 'shield' ? new THREE.OctahedronGeometry(0.6) : (type === 'magnet' ? new THREE.TorusGeometry(0.45, 0.16, 10, 18) : (type === 'double' ? new THREE.IcosahedronGeometry(0.58) : new THREE.TetrahedronGeometry(0.62)));
-      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorMap[type], emissive: colorMap[type], emissiveIntensity: 1.0, metalness: 0.5, roughness: 0.2 }));
-      mesh.position.set(LANES[lane], 1.4, z); mesh.userData = { type };
-      scene.add(mesh); puMeshes.push(mesh);
-    }
-    function spawnBurst(pos, color, count = 14) {
-      const geo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
-      const mat = new THREE.MeshBasicMaterial({ color });
-      for (let i = 0; i < count; i++) {
-        const p = new THREE.Mesh(geo, mat); p.position.copy(pos);
-        p.userData = { vx: (Math.random() - 0.5) * 14, vy: 2 + Math.random() * 10, vz: (Math.random() - 0.5) * 14, life: 0.5 + Math.random() * 0.4 };
-        scene.add(p); particles.push(p);
-      }
-    }
-
-    function spawnWave() {
-      const lanesIdx = [0, 1, 2];
-      for (let i = lanesIdx.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [lanesIdx[i], lanesIdx[j]] = [lanesIdx[j], lanesIdx[i]];
-      }
-      const roll = Math.random();
-      if (roll < 0.35) {
-        const l = lanesIdx[0]; const t = Math.random();
-        if (t < 0.4) obstacles.push(createLowBarrier(l));
-        else if (t < 0.72) obstacles.push(createHighBarrier(l));
-        else obstacles.push(createTrain(l, Math.random() > 0.55));
-        for (let k = 0; k < 5; k++) createCoin(lanesIdx[1], -140 - k * 3.2);
-      } else if (roll < 0.78) {
-        for (let i = 0; i < 2; i++) {
-          const l = lanesIdx[i]; const t = Math.random();
-          if (t < 0.38) obstacles.push(createLowBarrier(l));
-          else if (t < 0.68) obstacles.push(createHighBarrier(l));
-          else obstacles.push(createTrain(l, i === 0 && Math.random() > 0.6));
-        }
-        for (let k = 0; k < 4; k++) createCoin(lanesIdx[2], -142 - k * 3.4);
-      } else {
-        obstacles.push(createLowBarrier(lanesIdx[0]));
-        for (let k = -2; k <= 2; k++) createCoin(lanesIdx[0], -145 + k * 2.6, 1.1 + (2 - Math.abs(k)) * 0.65);
-      }
-      if (Math.random() < 0.26) createPowerup(lanesIdx[2], -148);
-    }
-
-    function moveLane(dir) {
-      if (state !== 'playing') return;
-      const next = Math.max(0, Math.min(2, currentLane + dir));
-      if (next !== currentLane) { currentLane = next; targetX = LANES[currentLane]; AudioSys.lane(); }
-    }
-    function jump() {
-      if (state !== 'playing') return;
-      if (jumpsLeft > 0) { velY = isGrounded ? 16.5 : 13.5; isGrounded = false; isSliding = false; jumpsLeft--; AudioSys.jump(); }
-    }
-    function slide() {
-      if (state !== 'playing') return;
-      if (!isGrounded) velY = -28;
-      isSliding = true; slideTimer = 0.62; AudioSys.slide();
-    }
-
-    window.addEventListener('keydown', e => {
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
-      else if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
-      else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') jump();
-      else if (e.code === 'ArrowDown' || e.code === 'KeyS') slide();
-      else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-    });
-
-    let touchStartX = 0, touchStartY = 0;
-    window.addEventListener('touchstart', e => {
-      if (e.touches.length === 1) { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }
-    }, { passive: true });
-    window.addEventListener('touchend', e => {
-      if (state !== 'playing') return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) moveLane(dx > 0 ? 1 : -1);
-      else if (Math.abs(dy) > 28) dy < 0 ? jump() : slide();
-    }, { passive: true });
-
-    document.getElementById('btn-pause').onclick = togglePause;
-    document.getElementById('btn-resume').onclick = togglePause;
-    document.getElementById('btn-mute').onclick = () => {
-      AudioSys.muted = !AudioSys.muted;
-      document.getElementById('btn-mute').textContent = AudioSys.muted ? '🔇 Muted' : '🔊 SFX';
-    };
-
-    function clearWorld() {
-      obstacles.forEach(o => scene.remove(o)); obstacles = [];
-      coinMeshes.forEach(c => scene.remove(c)); coinMeshes = [];
-      puMeshes.forEach(p => scene.remove(p)); puMeshes = [];
-      particles.forEach(p => scene.remove(p)); particles = [];
-    }
-
-    function startGame() {
-      AudioSys.init();
-      clearWorld();
-      state = 'playing';
-      currentLane = 1; targetX = LANES[1];
-      player.position.set(0, 0, 0);
-      playerY = 0; velY = 0; isGrounded = true; jumpsLeft = 2; isSliding = false; slideTimer = 0;
-      avatarRoot.position.set(0, 0, 0); avatarRoot.rotation.set(0, 0, 0);
-      speed = 29; distance = 0; score = 0; coins = 0; spawnTimer = 0.4;
-      powerups.magnet = 0; powerups.shield = 0; powerups.double = 0; powerups.slowmo = 0;
-      shieldFX.visible = false; magnetFX.visible = false;
-      document.getElementById('start-overlay').classList.add('hidden');
-      document.getElementById('pause-overlay').classList.add('hidden');
-      document.getElementById('gameover-overlay').classList.add('hidden');
-      updateHUD();
-    }
-    window.__gameStart = startGame;
-
-    function togglePause() {
-      if (state === 'playing') { state = 'paused'; document.getElementById('pause-overlay').classList.remove('hidden'); }
-      else if (state === 'paused') { state = 'playing'; lastTime = performance.now(); document.getElementById('pause-overlay').classList.add('hidden'); }
-    }
-
-    function triggerGameOver() {
-      state = 'gameover';
-      AudioSys.crash();
-      screenShake = 0.9;
-      spawnBurst(player.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xff2e97, 26);
-      const finalScore = Math.floor(score);
-      const isNewBest = finalScore > bestScore;
-      if (isNewBest) { bestScore = finalScore; localStorage.setItem('cyberRail3D_best', String(bestScore)); }
-      document.getElementById('go-score').textContent = finalScore;
-      document.getElementById('go-best').textContent = bestScore;
-      document.getElementById('go-coins').textContent = coins;
-      document.getElementById('go-dist').textContent = Math.floor(distance) + ' m';
-      document.getElementById('new-best-badge').style.display = isNewBest ? 'inline-block' : 'none';
-      document.getElementById('hud-best').textContent = bestScore;
-      document.getElementById('gameover-overlay').classList.remove('hidden');
-    }
-
-    function updateHUD() {
-      hudScore.textContent = Math.floor(score);
-      hudCoins.textContent = coins;
-      const mult = powerups.double > 0 ? 2 : 1;
-      hudMult.textContent = 'x' + mult;
-      let html = '';
-      if (powerups.magnet > 0) html += `<div class="pu-pill magnet">🧲 MAGNET <div class="pu-bar"><div class="pu-fill" style="width:${(powerups.magnet/PU_DURATION)*100}%"></div></div></div>`;
-      if (powerups.shield > 0) html += `<div class="pu-pill shield">🛡️ SHIELD <div class="pu-bar"><div class="pu-fill" style="width:${(powerups.shield/PU_DURATION)*100}%"></div></div></div>`;
-      if (powerups.double > 0) html += `<div class="pu-pill double">⭐ 2x SCORE <div class="pu-bar"><div class="pu-fill" style="width:${(powerups.double/PU_DURATION)*100}%"></div></div></div>`;
-      if (powerups.slowmo > 0) html += `<div class="pu-pill slowmo">⏳ SLOW-MO <div class="pu-bar"><div class="pu-fill" style="width:${(powerups.slowmo/PU_DURATION)*100}%"></div></div></div>`;
-      puBar.innerHTML = html;
-    }
-
-    let lastTime = performance.now();
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-
-      if (state === 'playing') {
-        const slowFactor = powerups.slowmo > 0 ? 0.6 : 1;
-        speed = Math.min(maxSpeed, speed + dt * 0.55);
-        const mult = powerups.double > 0 ? 2 : 1;
-        distance += speed * dt * 0.45 * slowFactor;
-        score += speed * dt * 0.6 * mult * slowFactor;
-        for (const k of ['magnet', 'shield', 'double', 'slowmo']) if (powerups[k] > 0) powerups[k] = Math.max(0, powerups[k] - dt);
-        shieldFX.visible = powerups.shield > 0; shieldFX.rotation.y += dt * 2.5;
-        magnetFX.visible = powerups.magnet > 0; magnetFX.rotation.z -= dt * 3.5;
-        const speedNorm = (speed - 29) / (maxSpeed - 29);
-        camera.fov = 60 + speedNorm * 14; camera.updateProjectionMatrix();
-        speedLines.style.opacity = String(Math.max(0, speedNorm * 0.9));
-
-        const prevX = player.position.x;
-        player.position.x += (targetX - player.position.x) * Math.min(1, dt * 15);
-        const dx = player.position.x - prevX;
-        avatarRoot.rotation.z = THREE.MathUtils.clamp(-dx * 0.52, -0.32, 0.32);
-        runnerLight.position.set(player.position.x, playerY + 2.8, 2);
-
-        if (!isGrounded) {
-          velY -= 44 * dt; playerY += velY * dt;
-          if (playerY <= 0) { playerY = 0; velY = 0; isGrounded = true; jumpsLeft = 2; }
-        }
-        player.position.y = playerY;
-        if (isSliding) { slideTimer -= dt; if (slideTimer <= 0) isSliding = false; }
-
-        const worldDt = dt * slowFactor;
-        sleepers.forEach(s => { s.position.z += speed * worldDt; if (s.position.z > 14) s.position.z -= 214; });
-        arches.forEach(a => { a.position.z += speed * worldDt; if (a.position.z > 14) a.position.z -= 200; });
-        buildings.forEach(b => { b.position.z += speed * worldDt * 0.82; if (b.position.z > 22) b.position.z -= 220; });
-
-        spawnTimer -= dt;
-        if (spawnTimer <= 0) { spawnWave(); spawnTimer = Math.max(0.72, 1.85 - speed * 0.019); }
-
-        const pTop = isSliding ? playerY + 1.0 : playerY + 2.05;
-        const pBot = playerY + 0.1;
-
-        for (let i = obstacles.length - 1; i >= 0; i--) {
-          const o = obstacles[i], d = o.userData;
-          o.position.z += (speed + (d.extraSpeed || 0)) * worldDt;
-          const zHit = Math.abs(o.position.z - player.position.z) < (d.d / 2 + 0.42);
-          const xHit = Math.abs(o.position.x - player.position.x) < (d.w / 2 + 0.35);
-          if (zHit && xHit) {
-            let yHit = false;
-            if (d.type === 'high') yHit = pTop > d.clearanceY;
-            else yHit = pBot < d.h;
-            if (yHit) {
-              if (powerups.shield > 0) {
-                powerups.shield = 0; screenShake = 0.5; AudioSys.shieldBreak();
-                spawnBurst(o.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x00f0ff, 20);
-                scene.remove(o); obstacles.splice(i, 1); continue;
-              } else { triggerGameOver(); break; }
-            }
+  let restartCooldown = false;
+  setInterval(() => {
+    if (!running) {
+      const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of gamepads) {
+        if (gp && gp.connected) {
+          if (gp.buttons[0] && gp.buttons[0].pressed && !restartCooldown) {
+            restartCooldown = true;
+            startGame();
+            setTimeout(() => { restartCooldown = false; }, 500);
+            break;
           }
-          if (o.position.z > 22) { scene.remove(o); obstacles.splice(i, 1); }
-        }
-
-        for (let i = coinMeshes.length - 1; i >= 0; i--) {
-          const c = coinMeshes[i];
-          c.position.z += speed * worldDt; c.rotation.z += dt * 4.5;
-          if (powerups.magnet > 0) {
-            const dist = c.position.distanceTo(player.position);
-            if (dist < 14) c.position.lerp(new THREE.Vector3(player.position.x, playerY + 1.15, 0), Math.min(1, dt * 14));
+          if (gp.buttons[1] && gp.buttons[1].pressed) {
+            window.location.href = 'index.html';
+            break;
           }
-          if (c.position.distanceTo(new THREE.Vector3(player.position.x, playerY + 1.0, 0)) < 1.55) {
-            coins += 1; score += 25 * mult; AudioSys.coin();
-            spawnBurst(c.position, 0xffd700, 6); scene.remove(c); coinMeshes.splice(i, 1); continue;
-          }
-          if (c.position.z > 16) { scene.remove(c); coinMeshes.splice(i, 1); }
         }
-
-        for (let i = puMeshes.length - 1; i >= 0; i--) {
-          const p = puMeshes[i];
-          p.position.z += speed * worldDt; p.rotation.y += dt * 3; p.rotation.x += dt * 1.5;
-          if (p.position.distanceTo(new THREE.Vector3(player.position.x, playerY + 1.15, 0)) < 1.65) {
-            const type = p.userData.type; powerups[type] = PU_DURATION; AudioSys.powerup();
-            const color = type === 'magnet' ? 0xff2e97 : (type === 'shield' ? 0x00f0ff : (type === 'double' ? 0xffd700 : 0xa78bfa));
-            spawnBurst(p.position, color, 16); scene.remove(p); puMeshes.splice(i, 1); continue;
-          }
-          if (p.position.z > 16) { scene.remove(p); puMeshes.splice(i, 1); }
-        }
-        updateHUD();
-      } else if (state === 'start') {
-        sleepers.forEach(s => { s.position.z += 12 * dt; if (s.position.z > 14) s.position.z -= 214; });
-        arches.forEach(a => { a.position.z += 12 * dt; if (a.position.z > 14) a.position.z -= 200; });
-        player.position.x = 0; player.position.y = 0; player.position.z = 2;
-        avatarRoot.rotation.y += dt * 1.2;
-        camera.position.set(0, 1.8, 6.5);
-        camera.lookAt(0, 1.1, 0);
       }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i]; pt.userData.life -= dt;
-        pt.position.x += pt.userData.vx * dt; pt.position.y += pt.userData.vy * dt; pt.position.z += pt.userData.vz * dt;
-        pt.userData.vy -= 18 * dt;
-        pt.scale.setScalar(Math.max(0.01, pt.userData.life * 2));
-        if (pt.userData.life <= 0) { scene.remove(pt); particles.splice(i, 1); }
-      }
-
-      if (state !== 'start') {
-        let sx = 0, sy = 0;
-        if (screenShake > 0) { sx = (Math.random() - 0.5) * screenShake; sy = (Math.random() - 0.5) * screenShake; screenShake = Math.max(0, screenShake - dt * 2.5); }
-        camera.position.x += ((player.position.x * 0.42) - camera.position.x) * 0.12 + sx;
-        camera.position.y += ((5.6 + playerY * 0.35) - camera.position.y) * 0.12 + sy;
-        camera.lookAt(player.position.x * 0.25, 1.5 + playerY * 0.2, -18);
-      }
-      renderer.render(scene, camera);
     }
+  }, 200);
+</script>
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    requestAnimationFrame(animate);
-  </script>
-  <script src="voice-bridge.js"></script>
-  <script src="game-upgrade.js"></script>
-  <script src="mobile-fit.js"></script>
-  <script src="gamepad-support.js"></script>
+<script src="voice-bridge.js"></script>
+<script src="game-upgrade.js"></script>
+<script src="mobile-fit.js"></script>
 </body>
 </html>
