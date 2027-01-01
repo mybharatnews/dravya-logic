@@ -1,13 +1,12 @@
-// ================= DRAVY LOGIC — OFFLINE-FIRST SERVICE WORKER (v2) =================
-const CACHE_VERSION = 'v2';
+// ================= DRAVY LOGIC — OFFLINE-FIRST SERVICE WORKER (v3) =================
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = 'dravy-logic-' + CACHE_VERSION;
 
-// તમારી બધી લોકલ ફાઇલો
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './15puzzle.html',
-  './2048.html',
+  './cyber-rail-3d.html',
   './action-game.html',
   './balloon.html',
   './chess.html',
@@ -24,7 +23,7 @@ const ASSETS_TO_CACHE = [
   './profile.html',
   './progress.html',
   './quiz.html',
-  './reflex3d.html',
+  './highway-legends.html',
   './sentence.html',
   './sudoku.html',
   './voice-room.html',
@@ -47,17 +46,18 @@ const ASSETS_TO_CACHE = [
   './make-icons.html'
 ];
 
-// CDN ફાઇલો (ઓફલાઇન માટે જરૂરી)
 const CDN_ASSETS = [
   'https://cdn.tailwindcss.com',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-regular-400.woff2',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap',
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js'
 ];
 
-// 1. ઇન્સ્ટોલ — બધું કેશ કરો (એક ન મળે તો બાકીનું ચાલુ)
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
@@ -80,7 +80,6 @@ self.addEventListener('install', event => {
   );
 });
 
-// 2. એક્ટિવેટ — જૂનો કેશ ડિલીટ કરો
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
@@ -89,14 +88,12 @@ self.addEventListener('activate', event => {
   );
 });
 
-// 3. ફેચ — Cache First (ઓફલાઇન માટે), પછી Network
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) {
-        // કેશમાં મળ્યું — સાથે નેટવર્કમાંથી અપડેટ કરવાનો પ્રયાસ કરો (stale-while-revalidate)
         fetch(event.request).then(res => {
           if (res && (res.status === 200 || res.type === 'opaque')) {
             caches.open(CACHE_NAME).then(cache => cache.put(event.request, res.clone()));
@@ -105,7 +102,6 @@ self.addEventListener('fetch', event => {
         return cached;
       }
 
-      // કેશમાં નથી — નેટવર્કમાંથી લાવો
       return fetch(event.request).then(res => {
         if (res && (res.status === 200 || res.type === 'opaque')) {
           const clone = res.clone();
@@ -113,7 +109,6 @@ self.addEventListener('fetch', event => {
         }
         return res;
       }).catch(() => {
-        // ઓફલાઇન અને કેશમાં નથી — index.html પર પાછા
         if (event.request.mode === 'navigate') {
           return caches.match('./index.html');
         }
@@ -122,7 +117,6 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// 4. મેસેજ — તરત અપડેટ
 self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
