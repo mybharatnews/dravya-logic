@@ -245,17 +245,18 @@
     const sun = new THREE.Mesh(new THREE.CircleGeometry(28, 32), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.4 }));
     sun.position.set(0, 18, -165); scene.add(sun);
 
-    // ---------- 3D AVATAR ----------
+    // ---------- 3D AVATAR + ANIMATION ----------
     const player = new THREE.Group();
     const avatarRoot = new THREE.Group();
     player.add(avatarRoot);
     scene.add(player);
 
     let avatarModel = null;
+    let mixer = null;
+    const clock = new THREE.Clock();
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
 
-    // તમારી રિપોમાંની 25 માંથી 12 પસંદ કરેલી ફાઇલોના બરાબર નામ
     const HEROES = [
       { key: 'military',  file: 'Military_Male_02.mid.glb',  name: 'Military',  emoji: '🪖' },
       { key: 'police',    file: 'Police_Male_01.mid.glb',    name: 'Police',    emoji: '👮' },
@@ -278,6 +279,7 @@
       const hero = HEROES.find(h => h.key === heroKey);
       if (!hero) return;
       if (avatarModel) { avatarRoot.remove(avatarModel); avatarModel = null; }
+      if (mixer) { mixer.stopAllAction(); mixer = null; }
 
       loadingMsg.style.display = 'block';
       loader.load(hero.file, (gltf) => {
@@ -288,14 +290,30 @@
         const scale = 1.9 / size.y;
         avatarModel.scale.setScalar(scale);
         avatarModel.position.y = -box.min.y * scale;
+        avatarModel.rotation.y = Math.PI; // પાછળ જુએ તે માટે
         avatarModel.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         avatarRoot.add(avatarModel);
         const sub = document.querySelector('.subtitle');
         if (sub) sub.textContent = hero.name + ' • Neon Runner';
+
+        // એનિમેશન ફાઇલ લોડ કરો
+        const animFile = hero.file.includes('Female')
+          ? 'animations/rocketbox-anims-female.glb'
+          : 'animations/rocketbox-anims-male.glb';
+
+        loader.load(animFile, (animGltf) => {
+          if (animGltf.animations && animGltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(avatarModel);
+            const idleClip = animGltf.animations.find(a => /idle/i.test(a.name)) || animGltf.animations[0];
+            mixer.clipAction(idleClip).play();
+          }
+        }, undefined, () => {
+          console.warn('એનિમેશન ફાઇલ લોડ નથી થઈ: ' + animFile);
+        });
+
       }, undefined, () => {
         loadingMsg.style.display = 'none';
         console.warn(hero.file + ' લોડ નથી થયું — fallback વાપરી રહ્યા છીએ');
-        // fallback કાર્ટૂન અવતાર
         const fallback = new THREE.Group();
         const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffd700 }));
         body.position.y = 1.0;
@@ -543,6 +561,9 @@
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+
+      // એનિમેશન અપડેટ કરો
+      if (mixer) mixer.update(dt);
 
       if (state === 'playing') {
         const slowFactor = powerups.slowmo > 0 ? 0.6 : 1;
