@@ -3,64 +3,71 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Cyber Rail 3D — Cartoon Avatar Edition</title>
+<title>Cyber Rail 3D — Realistic Hero Edition</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  body, html { width: 100%; height: 100%; overflow: hidden; background: #05020e; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #fff; }
-  #game-canvas { display: block; width: 100%; height: 100%; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #05020e; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; }
+  #game-canvas { display: block; width: 100%; height: 100%; position: fixed; inset: 0; z-index: 1; }
 
   #hud { position: fixed; top: 0; left: 0; width: 100%; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
   .hud-group { display: flex; flex-direction: column; gap: 6px; }
-  .hud-card { background: rgba(10, 6, 26, 0.78); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 10px; padding: 7px 14px; backdrop-filter: blur(6px); box-shadow: 0 0 15px rgba(0, 240, 255, 0.2); }
-  .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; opacity: 0.9; }
-  .hud-value { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.8); }
-  .hud-value.gold { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.8); }
-  .hud-value.pink { color: #ff2e97; text-shadow: 0 0 10px rgba(255, 46, 151, 0.8); }
+  .hud-card { background: rgba(10, 6, 26, 0.78); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 10px; padding: 7px 14px; backdrop-filter: blur(6px); }
+  .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; }
+  .hud-value { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.8); }
+  .hud-value.gold { color: #ffd700; }
+  .hud-value.pink { color: #ff2e97; }
   .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
   .hud-controls { display: flex; gap: 8px; pointer-events: auto; }
-  .icon-btn { background: rgba(10, 6, 26, 0.85); border: 1px solid rgba(0, 240, 255, 0.55); color: #00f0ff; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s; }
-  .icon-btn:hover { background: rgba(0, 240, 255, 0.25); box-shadow: 0 0 12px rgba(0, 240, 255, 0.5); }
+  .icon-btn { background: rgba(10, 6, 26, 0.85); border: 1px solid rgba(0, 240, 255, 0.55); color: #00f0ff; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
   #powerups-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 10; pointer-events: none; }
-  .pu-pill { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(10, 6, 26, 0.9); border: 1.5px solid #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; box-shadow: 0 0 14px rgba(255,255,255,0.25); }
+  .pu-pill { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(10, 6, 26, 0.9); border: 1.5px solid #fff; font-size: 11px; font-weight: 700; }
+  .pu-bar { width: 60px; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; overflow: hidden; }
+  .pu-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
   .pu-pill.magnet { border-color: #ff2e97; color: #ff85c0; }
   .pu-pill.shield { border-color: #00f0ff; color: #80f8ff; }
   .pu-pill.double { border-color: #ffd700; color: #ffe866; }
   .pu-pill.slowmo { border-color: #a78bfa; color: #d8c8ff; }
-  .pu-bar { width: 60px; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; overflow: hidden; }
-  .pu-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
   .pu-pill.magnet .pu-fill { background: #ff2e97; }
   .pu-pill.shield .pu-fill { background: #00f0ff; }
   .pu-pill.double .pu-fill { background: #ffd700; }
   .pu-pill.slowmo .pu-fill { background: #a78bfa; }
 
-  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(16, 6, 40, 0.75), rgba(4, 2, 12, 0.95)); backdrop-filter: blur(5px); z-index: 20; transition: opacity 0.25s; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(16, 6, 40, 0.55), rgba(4, 2, 12, 0.88)); backdrop-filter: blur(2px); z-index: 20; transition: opacity 0.25s; }
   .overlay.hidden { opacity: 0; pointer-events: none; }
-  .title { font-size: clamp(32px, 5.5vw, 60px); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; background: linear-gradient(90deg, #00f0ff, #ff2e97, #ffd700); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 30px rgba(0, 240, 255, 0.35); margin-bottom: 8px; text-align: center; }
-  .subtitle { font-size: 13px; color: #b8d8ff; letter-spacing: 2px; margin-bottom: 20px; text-transform: uppercase; opacity: 0.9; text-align: center; }
-  .panel { background: rgba(12, 8, 32, 0.9); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 16px; padding: 18px 24px; margin-bottom: 18px; min-width: 260px; box-shadow: 0 0 30px rgba(0, 240, 255, 0.2); text-align: center; }
-  .stat-row { display: flex; justify-content: space-between; gap: 28px; font-size: 14px; margin: 6px 0; color: #d6e9ff; }
-  .stat-row strong { color: #00f0ff; font-size: 16px; }
-  .stat-row strong.gold { color: #ffd700; }
-  .controls-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 16px; font-size: 12px; color: #b8d8ff; text-align: left; }
-  .key { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgba(0, 240, 255, 0.2); border: 1px solid rgba(0, 240, 255, 0.6); color: #fff; font-weight: 700; font-size: 11px; }
-  .btn-primary { background: linear-gradient(135deg, #00f0ff, #ff2e97); color: #060212; border: none; border-radius: 999px; padding: 12px 38px; font-size: 16px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 24px rgba(0, 240, 255, 0.55); transition: transform 0.15s, box-shadow 0.15s; }
-  .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 34px rgba(255, 46, 151, 0.75); }
-  .btn-primary:active { transform: scale(0.97); }
-  #new-best-badge { display: none; background: #ffd700; color: #120800; font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: 12px; letter-spacing: 1px; margin-bottom: 10px; box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
-  #speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.22) 100%); opacity: 0; transition: opacity 0.2s; }
-
-  .avatar-picker { display: flex; gap: 10px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
-  .avatar-btn { background: rgba(10, 6, 26, 0.9); border: 2px solid rgba(0, 240, 255, 0.4); border-radius: 12px; padding: 8px 14px; cursor: pointer; color: #fff; font-weight: 700; font-size: 12px; transition: 0.15s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .title { font-size: clamp(28px, 5.5vw, 52px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; background: linear-gradient(90deg, #00f0ff, #ff2e97, #ffd700); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 6px; text-align: center; }
+  .subtitle { font-size: 12px; color: #b8d8ff; letter-spacing: 1.6px; margin-bottom: 16px; text-transform: uppercase; text-align: center; }
+  .panel { background: rgba(12, 8, 32, 0.88); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 16px; padding: 16px 22px; margin-bottom: 14px; min-width: 260px; max-width: 94vw; text-align: center; }
+  .controls-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 14px; font-size: 11px; color: #b8d8ff; text-align: left; }
+  .key { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgba(0, 240, 255, 0.2); border: 1px solid rgba(0, 240, 255, 0.6); color: #fff; font-weight: 700; font-size: 10px; }
+  .btn-primary { background: linear-gradient(135deg, #00f0ff, #ff2e97); color: #060212; border: none; border-radius: 999px; padding: 12px 36px; font-size: 15px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+  .avatar-picker { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; max-height: 42vh; overflow-y: auto; padding: 4px; }
+  .avatar-btn { background: rgba(10, 6, 26, 0.9); border: 2px solid rgba(0, 240, 255, 0.4); border-radius: 12px; padding: 8px 12px; cursor: pointer; color: #fff; font-weight: 700; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: 0.15s; min-width: 74px; }
   .avatar-btn:hover { border-color: #ffd700; transform: translateY(-2px); }
   .avatar-btn.active { border-color: #ffd700; box-shadow: 0 0 18px rgba(255, 215, 0, 0.6); }
-  .avatar-btn .emoji { font-size: 26px; }
-  .avatar-btn .nm { font-size: 10px; letter-spacing: 0.5px; color: #b8d8ff; }
+  .avatar-btn .emoji { font-size: 24px; }
+  .avatar-btn .nm { font-size: 9px; letter-spacing: 0.5px; color: #b8d8ff; text-align: center; line-height: 1.1; }
+  .stats-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .stat-card { background: rgba(16, 35, 56, 0.85); border: 1px solid rgba(120, 200, 255, 0.22); border-radius: 12px; padding: 8px 16px; min-width: 86px; }
+  .stat-card .k { font-size: 9px; color: #91aabd; text-transform: uppercase; }
+  .stat-card .v { font-size: 19px; font-weight: 900; color: #ffd166; }
+  #new-best-badge { display: none; background: #ffd700; color: #120800; font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: 11px; margin-bottom: 8px; }
+  #speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.22) 100%); opacity: 0; transition: opacity 0.2s; }
+  #loading-msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 30; font-size: 13px; color: #7ceeff; background: rgba(10, 6, 26, 0.9); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(0,240,255,0.5); display: none; }
 </style>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
   <div id="speed-lines"></div>
+  <div id="loading-msg">Loading 3D Avatar...</div>
 
   <div id="hud">
     <div class="hud-group">
@@ -83,73 +90,67 @@
 
   <div class="overlay" id="start-overlay">
     <div class="title">Cyber Rail 3D</div>
-    <div class="subtitle">Cartoon Heroes • Neon Runner</div>
+    <div class="subtitle">Realistic Hero Edition • Neon Runner</div>
     <div class="panel">
       <div class="controls-grid">
         <div><span class="key">A</span>/<span class="key">D</span> or <span class="key">←</span><span class="key">→</span></div><div>Switch Lanes</div>
-        <div><span class="key">W</span>/<span class="key">↑</span>/<span class="key">Space</span></div><div>Jump (Double Jump!)</div>
-        <div><span class="key">S</span>/<span class="key">↓</span></div><div>Slide / Fast Drop</div>
-        <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause Game</div>
-        <div>Swipe</div><div>Mobile Touch Controls</div>
-        <div>🎮</div><div>Gamepad Supported</div>
+        <div><span class="key">W</span>/<span class="key">↑</span>/<span class="key">Space</span></div><div>Jump (Double!)</div>
+        <div><span class="key">S</span>/<span class="key">↓</span></div><div>Slide / Drop</div>
+        <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause</div>
+        <div>Swipe</div><div>Mobile Touch</div>
+        <div>🎮</div><div>Gamepad</div>
       </div>
-      <div style="margin-top:14px; font-size:11px; color:#7ceeff; letter-spacing:1.5px; text-transform:uppercase;">Choose Your Hero</div>
-      <div class="avatar-picker" id="avatarPicker">
-        <button class="avatar-btn active" data-hero="bheem"><span class="emoji">🟡</span><span class="nm">Chhota Bheem</span></button>
-        <button class="avatar-btn" data-hero="chutki"><span class="emoji">🌸</span><span class="nm">Chutki</span></button>
-        <button class="avatar-btn" data-hero="krishna"><span class="emoji">🪈</span><span class="nm">Krishna</span></button>
-        <button class="avatar-btn" data-hero="superman"><span class="emoji">🦸</span><span class="nm">Superman</span></button>
-      </div>
+      <div style="margin-top:14px; font-size:10px; color:#7ceeff; letter-spacing:1.5px; text-transform:uppercase;">Choose Your Hero</div>
+      <div class="avatar-picker" id="avatarPicker"></div>
     </div>
     <button class="btn-primary" id="btn-start" onclick="window.__gameStart && window.__gameStart()">Start Run</button>
   </div>
 
   <div class="overlay hidden" id="pause-overlay">
-    <div class="title" style="font-size:42px;">Paused</div>
+    <div class="title" style="font-size:40px;">Paused</div>
     <button class="btn-primary" id="btn-resume">Resume</button>
   </div>
 
   <div class="overlay hidden" id="gameover-overlay">
     <div id="new-best-badge">★ NEW HIGH SCORE ★</div>
-    <div class="title" style="font-size:44px;">Run Terminated</div>
+    <div class="title" style="font-size:40px;">Run Terminated</div>
     <div class="panel">
-      <div class="stat-row"><span>Score</span><strong id="go-score">0</strong></div>
-      <div class="stat-row"><span>Best Score</span><strong class="gold" id="go-best">0</strong></div>
-      <div class="stat-row"><span>Coins Collected</span><strong class="gold" id="go-coins">0</strong></div>
-      <div class="stat-row"><span>Distance</span><strong id="go-dist">0 m</strong></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="k">Score</div><div class="v" id="go-score">0</div></div>
+        <div class="stat-card"><div class="k">Best</div><div class="v" id="go-best">0</div></div>
+        <div class="stat-card"><div class="k">Coins</div><div class="v" id="go-coins">0</div></div>
+        <div class="stat-card"><div class="k">Distance</div><div class="v" id="go-dist">0m</div></div>
+      </div>
     </div>
     <button class="btn-primary" id="btn-restart" onclick="window.__gameStart && window.__gameStart()">Play Again</button>
   </div>
 
-  <script src="three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.160.0/build/three.min.js'"></script>
-  <script>
-  (() => {
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+    // ---------- Audio ----------
     const AudioSys = {
       ctx: null, muted: false,
       init() { if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
-      tone(freq, endFreq, dur, type = 'sine', vol = 0.12) {
+      tone(f, e, d, t = 'sine', v = 0.1) {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + dur);
+        const n = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, e), n + d);
+        g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
+        o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + d);
       },
-      coin() { this.tone(880, 1480, 0.11, 'sine', 0.1); },
-      jump() { this.tone(220, 560, 0.16, 'triangle', 0.11); },
-      slide() { this.tone(300, 110, 0.18, 'sawtooth', 0.07); },
-      lane() { this.tone(360, 480, 0.06, 'sine', 0.06); },
-      powerup() { this.tone(440, 660, 0.12, 'triangle', 0.12); setTimeout(() => this.tone(660, 990, 0.18, 'triangle', 0.12), 90); },
-      shieldBreak() { this.tone(520, 90, 0.3, 'sawtooth', 0.16); },
-      crash() { this.tone(160, 35, 0.45, 'sawtooth', 0.22); this.tone(90, 28, 0.5, 'square', 0.14); }
+      coin() { this.tone(880, 1480, 0.1, 'sine', 0.1); },
+      jump() { this.tone(220, 560, 0.15, 'triangle', 0.1); },
+      slide() { this.tone(300, 110, 0.16, 'sawtooth', 0.07); },
+      lane() { this.tone(360, 480, 0.05, 'sine', 0.06); },
+      powerup() { this.tone(440, 660, 0.1, 'triangle', 0.1); },
+      shieldBreak() { this.tone(520, 90, 0.25, 'sawtooth', 0.15); },
+      crash() { this.tone(160, 35, 0.4, 'sawtooth', 0.2); }
     };
 
-    if (typeof THREE === 'undefined') { console.error('Three.js લોડ નથી થયું'); return; }
-
+    // ---------- Scene ----------
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -179,10 +180,10 @@
 
     const mats = {
       rail: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
-      trackFloor: new THREE.MeshStandardMaterial({ color: 0x1a2048, roughness: 0.7, metalness: 0.2 }),
+      trackFloor: new THREE.MeshStandardMaterial({ color: 0x1a2048, roughness: 0.7 }),
       sleeper: new THREE.MeshStandardMaterial({ color: 0x2a2060, roughness: 0.8 }),
-      barrierLow: new THREE.MeshStandardMaterial({ color: 0xff2e97, emissive: 0xff1177, emissiveIntensity: 0.8, roughness: 0.4 }),
-      barrierHigh: new THREE.MeshStandardMaterial({ color: 0xff8800, emissive: 0xff5500, emissiveIntensity: 0.8, roughness: 0.4 }),
+      barrierLow: new THREE.MeshStandardMaterial({ color: 0xff2e97, emissive: 0xff1177, emissiveIntensity: 0.8 }),
+      barrierHigh: new THREE.MeshStandardMaterial({ color: 0xff8800, emissive: 0xff5500, emissiveIntensity: 0.8 }),
       trainBody: new THREE.MeshStandardMaterial({ color: 0x2a2850, metalness: 0.5, roughness: 0.4 }),
       trainStripe: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
       trainLight: new THREE.MeshBasicMaterial({ color: 0xfff5aa }),
@@ -190,7 +191,7 @@
       pillar: new THREE.MeshStandardMaterial({ color: 0x1a1440, metalness: 0.5, roughness: 0.5 }),
       neonMagenta: new THREE.MeshBasicMaterial({ color: 0xff2e97 }),
       neonCyan: new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
-      neonGold: new THREE.MeshBasicMaterial({ color: 0xffd700 }),
+      neonGold: new THREE.MeshBasicMaterial({ color: 0xffd700 })
     };
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 300), mats.trackFloor);
@@ -240,217 +241,102 @@
       const strip = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 1.02), Math.random() > 0.5 ? mats.neonMagenta : mats.neonCyan);
       strip.position.y = 0.48; b.add(strip); scene.add(b); buildings.push(b);
     }
+
     const sun = new THREE.Mesh(new THREE.CircleGeometry(28, 32), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.4 }));
     sun.position.set(0, 18, -165); scene.add(sun);
 
-    // =====================================================
-    // CARTOON HERO AVATARS
-    // =====================================================
+    // ---------- 3D AVATAR ----------
     const player = new THREE.Group();
     const avatarRoot = new THREE.Group();
     player.add(avatarRoot);
     scene.add(player);
 
-    let heroParts = {};
-    let currentHero = 'bheem';
+    let avatarModel = null;
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
 
-    function clearAvatar() {
-      while (avatarRoot.children.length > 0) avatarRoot.remove(avatarRoot.children[0]);
-      heroParts = {};
-    }
+    // તમારી રિપોમાંની 25 માંથી 12 પસંદ કરેલી ફાઇલોના બરાબર નામ
+    const HEROES = [
+      { key: 'military',  file: 'Military_Male_02.mid.glb',  name: 'Military',  emoji: '🪖' },
+      { key: 'police',    file: 'Police_Male_01.mid.glb',    name: 'Police',    emoji: '👮' },
+      { key: 'medical',   file: 'Medical_Male_01.mid.glb',   name: 'Doctor',    emoji: '👨‍⚕️' },
+      { key: 'pilot',     file: 'Pilot_Male_01.mid.glb',     name: 'Pilot',     emoji: '👨‍✈️' },
+      { key: 'security',  file: 'Security_Male_01.mid.glb',  name: 'Security',  emoji: '💼' },
+      { key: 'business',  file: 'Business_Male_01.mid.glb',  name: 'Business',  emoji: '🤵' },
+      { key: 'fire',      file: 'Fire_Male_02.mid.glb',      name: 'Fireman',   emoji: '🧑‍🚒' },
+      { key: 'gardener',  file: 'Gardener_Male_01.mid.glb',  name: 'Gardener',  emoji: '🌿' },
+      { key: 'maleAdult', file: 'Male_Adult_01.mid.glb',     name: 'Adult',     emoji: '🧍‍♂️' },
+      { key: 'female',    file: 'Female_Adult_01.mid.glb',   name: 'Woman',     emoji: '🧍‍♀️' },
+      { key: 'chef',      file: 'Chef_Female_01.mid.glb',    name: 'Chef',      emoji: '👩‍🍳' },
+      { key: 'sports',    file: 'Sports_Male_01.mid.glb',    name: 'Athlete',   emoji: '🏃' }
+    ];
 
-    function buildBheem() {
-      const g = new THREE.Group(); avatarRoot.add(g);
-      // પીળો ધોતી/પોશાક
-      const yellow = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.6 });
-      const skin = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.7 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.8 });
-      const red = new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: 0.5 });
+    let currentHero = 'military';
+    const loadingMsg = document.getElementById('loading-msg');
 
-      // પગ
-      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.55, 8), skin); legL.position.set(-0.2, 0.35, 0); g.add(legL);
-      const legR = legL.clone(); legR.position.x = 0.2; g.add(legR);
-      // ધોતી
-      const dhoti = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.4, 10), yellow); dhoti.position.set(0, 0.55, 0); g.add(dhoti);
-      // શરીર
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.65, 10), yellow); torso.position.set(0, 1.02, 0); g.add(torso);
-      // પટ્ટો (red sash)
-      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 6, 14), red); sash.rotation.x = Math.PI / 2; sash.position.set(0, 0.82, 0); g.add(sash);
-      // હાથ
-      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.55, 8), skin); armL.position.set(-0.52, 1.05, 0); armL.rotation.z = 0.25; g.add(armL);
-      const armR = armL.clone(); armR.position.x = 0.52; armR.rotation.z = -0.25; g.add(armR);
-      // ગોળ માથું
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), skin); head.position.set(0, 1.62, 0); g.add(head);
-      // વાળ
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), dark); hair.position.set(0, 1.66, 0); g.add(hair);
-      // આંખો (મોટી સફેદ + કાળી)
-      const eyeW = new THREE.MeshStandardMaterial({ color: 0xffffff });
-      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      [-0.13, 0.13].forEach(x => {
-        const w = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), eyeW); w.position.set(x, 1.64, 0.31); w.scale.z = 0.6; g.add(w);
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeB); b.position.set(x, 1.64, 0.37); g.add(b);
+    function loadHero(heroKey) {
+      const hero = HEROES.find(h => h.key === heroKey);
+      if (!hero) return;
+      if (avatarModel) { avatarRoot.remove(avatarModel); avatarModel = null; }
+
+      loadingMsg.style.display = 'block';
+      loader.load(hero.file, (gltf) => {
+        loadingMsg.style.display = 'none';
+        avatarModel = gltf.scene;
+        const box = new THREE.Box3().setFromObject(avatarModel);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = 1.9 / size.y;
+        avatarModel.scale.setScalar(scale);
+        avatarModel.position.y = -box.min.y * scale;
+        avatarModel.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        avatarRoot.add(avatarModel);
+        const sub = document.querySelector('.subtitle');
+        if (sub) sub.textContent = hero.name + ' • Neon Runner';
+      }, undefined, () => {
+        loadingMsg.style.display = 'none';
+        console.warn(hero.file + ' લોડ નથી થયું — fallback વાપરી રહ્યા છીએ');
+        // fallback કાર્ટૂન અવતાર
+        const fallback = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffd700 }));
+        body.position.y = 1.0;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), new THREE.MeshStandardMaterial({ color: 0xd9a066 }));
+        head.position.y = 1.85;
+        fallback.add(body, head);
+        avatarRoot.add(fallback);
+        avatarModel = fallback;
       });
-      // સ્મિત
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.5, 0.34); smile.rotation.x = Math.PI; g.add(smile);
-      // ટોપી (પીળી પાઘડી જેવી)
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.18, 12), yellow); cap.position.set(0, 1.96, 0); g.add(cap);
-      const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), yellow); capTop.position.set(0, 2.04, 0); g.add(capTop);
-      // મોરપીંછ જેવું લાલ બિંદુ
-      const feather = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 6), red); feather.position.set(0.25, 2.2, 0); feather.rotation.z = -0.4; g.add(feather);
-
-      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'bheem' };
     }
 
-    function buildChutki() {
-      const g = new THREE.Group(); avatarRoot.add(g);
-      const pink = new THREE.MeshStandardMaterial({ color: 0xff66aa, roughness: 0.6 });
-      const skin = new THREE.MeshStandardMaterial({ color: 0xf2c29b, roughness: 0.7 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.8 });
-      const white = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    const picker = document.getElementById('avatarPicker');
+    picker.innerHTML = HEROES.map(h =>
+      `<button class="avatar-btn${h.key === currentHero ? ' active' : ''}" data-hero="${h.key}">
+        <span class="emoji">${h.emoji}</span><span class="nm">${h.name}</span>
+      </button>`
+    ).join('');
 
-      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.55, 8), skin); legL.position.set(-0.18, 0.35, 0); g.add(legL);
-      const legR = legL.clone(); legR.position.x = 0.18; g.add(legR);
-      // ફ્રોક (pink dress)
-      const dress = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.85, 12), pink); dress.position.set(0, 0.85, 0); g.add(dress);
-      // શરીર
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.45, 10), pink); torso.position.set(0, 1.2, 0); g.add(torso);
-      // હાથ
-      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.5, 8), skin); armL.position.set(-0.45, 1.2, 0); armL.rotation.z = 0.3; g.add(armL);
-      const armR = armL.clone(); armR.position.x = 0.45; armR.rotation.z = -0.3; g.add(armR);
-      // માથું
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), skin); head.position.set(0, 1.72, 0); g.add(head);
-      // વાળ (લાંબા વાળ)
-      const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), dark); hairBack.position.set(0, 1.76, -0.06); g.add(hairBack);
-      const ponyL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.5, 8), dark); ponyL.position.set(-0.28, 1.55, -0.1); ponyL.rotation.z = 0.3; g.add(ponyL);
-      const ponyR = ponyL.clone(); ponyR.position.x = 0.28; ponyR.rotation.z = -0.3; g.add(ponyR);
-      // આંખો
-      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      [-0.12, 0.12].forEach(x => {
-        const w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), white); w.position.set(x, 1.74, 0.29); w.scale.z = 0.6; g.add(w);
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeB); b.position.set(x, 1.74, 0.35); g.add(b);
-      });
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.6, 0.32); smile.rotation.x = Math.PI; g.add(smile);
-      // ફૂલ
-      const flower = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.12, 8), white); flower.position.set(0.25, 2.0, 0.05); g.add(flower);
-
-      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'chutki' };
-    }
-
-    function buildKrishna() {
-      const g = new THREE.Group(); avatarRoot.add(g);
-      const blue = new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.5 });
-      const yellow = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.6 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.8 });
-      const white = new THREE.MeshStandardMaterial({ color: 0xffffff });
-      const peacock = new THREE.MeshStandardMaterial({ color: 0x00a0a0, roughness: 0.5 });
-
-      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.55, 8), blue); legL.position.set(-0.18, 0.35, 0); g.add(legL);
-      const legR = legL.clone(); legR.position.x = 0.18; g.add(legR);
-      // પીળું ધોતી
-      const dhoti = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.36, 0.38, 10), yellow); dhoti.position.set(0, 0.55, 0); g.add(dhoti);
-      // શરીર (વાદળી)
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.6, 10), blue); torso.position.set(0, 1.02, 0); g.add(torso);
-      // આભૂષણ (gold necklace)
-      const neck = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.05, 6, 14), yellow); neck.rotation.x = Math.PI / 2; neck.position.set(0, 1.32, 0); g.add(neck);
-      // હાથ
-      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.55, 8), blue); armL.position.set(-0.48, 1.05, 0); armL.rotation.z = 0.25; g.add(armL);
-      const armR = armL.clone(); armR.position.x = 0.48; armR.rotation.z = -0.25; g.add(armR);
-      // માથું
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), blue); head.position.set(0, 1.6, 0); g.add(head);
-      // વાળ
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), dark); hair.position.set(0, 1.64, 0); g.add(hair);
-      // મોરપીંછ
-      const feather = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 8), peacock); feather.position.set(0, 2.1, -0.1); g.add(feather);
-      const eyeSpot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), yellow); eyeSpot.position.set(0, 2.18, -0.14); g.add(eyeSpot);
-      // આંખો
-      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      [-0.12, 0.12].forEach(x => {
-        const w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), white); w.position.set(x, 1.64, 0.29); w.scale.z = 0.6; g.add(w);
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeB); b.position.set(x, 1.64, 0.35); g.add(b);
-      });
-      // સ્મિત
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.5, 0.32); smile.rotation.x = Math.PI; g.add(smile);
-      // વાંસળી (flute)
-      const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8), yellow);
-      flute.rotation.z = Math.PI / 2; flute.position.set(0.25, 1.15, 0.35); g.add(flute);
-
-      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'krishna' };
-    }
-
-    function buildSuperman() {
-      const g = new THREE.Group(); avatarRoot.add(g);
-      const blue = new THREE.MeshStandardMaterial({ color: 0x1a3a8a, roughness: 0.4, metalness: 0.3 });
-      const red = new THREE.MeshStandardMaterial({ color: 0xd11a1a, roughness: 0.5 });
-      const skin = new THREE.MeshStandardMaterial({ color: 0xf2c29b, roughness: 0.7 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 });
-      const yellow = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.4 });
-
-      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.6, 8), blue); legL.position.set(-0.2, 0.38, 0); g.add(legL);
-      const legR = legL.clone(); legR.position.x = 0.2; g.add(legR);
-      // લાલ ટ્રંક/બૂટ
-      const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.42), red); bootL.position.set(-0.2, 0.12, 0.05); g.add(bootL);
-      const bootR = bootL.clone(); bootR.position.x = 0.2; g.add(bootR);
-      // શરીર (વાદળી)
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.7, 10), blue); torso.position.set(0, 1.05, 0); g.add(torso);
-      // લાલ ટ્રંક્સ + પટ્ટો
-      const trunks = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.4, 0.25, 10), red); trunks.position.set(0, 0.75, 0); g.add(trunks);
-      // S શીલ્ડ (પીળું)
-      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.06), yellow); shield.position.set(0, 1.15, 0.41); g.add(shield);
-      const shieldRed = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.07), red); shieldRed.position.set(0, 1.15, 0.42); g.add(shieldRed);
-      // કેપ (લાલ)
-      const capeGeo = new THREE.PlaneGeometry(0.9, 1.2);
-      const cape = new THREE.Mesh(capeGeo, new THREE.MeshStandardMaterial({ color: 0xd11a1a, side: THREE.DoubleSide, roughness: 0.6 }));
-      cape.position.set(0, 1.05, -0.36); g.add(cape);
-      // હાથ
-      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.6, 8), blue); armL.position.set(-0.52, 1.05, 0); armL.rotation.z = 0.25; g.add(armL);
-      const armR = armL.clone(); armR.position.x = 0.52; armR.rotation.z = -0.25; g.add(armR);
-      // માથું
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), skin); head.position.set(0, 1.62, 0); g.add(head);
-      // વાળ (કાળા, લટવાળા)
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), dark); hair.position.set(0, 1.66, 0); g.add(hair);
-      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 10), dark); curl.position.set(0, 1.72, 0.33); g.add(curl);
-      // આંખો
-      const eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
-      [-0.12, 0.12].forEach(x => {
-        const w = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffffff })); w.position.set(x, 1.64, 0.3); w.scale.z = 0.6; g.add(w);
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeB); b.position.set(x, 1.64, 0.36); g.add(b);
-      });
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI), eyeB); smile.position.set(0, 1.5, 0.33); smile.rotation.x = Math.PI; g.add(smile);
-
-      heroParts = { root: g, legL, legR, armL, armR, torso, head, type: 'superman' };
-    }
-
-    function setHero(name) {
-      currentHero = name;
-      clearAvatar();
-      if (name === 'bheem') buildBheem();
-      else if (name === 'chutki') buildChutki();
-      else if (name === 'krishna') buildKrishna();
-      else if (name === 'superman') buildSuperman();
-      document.querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('active', b.dataset.hero === name));
-    }
-
-    document.getElementById('avatarPicker').addEventListener('click', e => {
+    picker.addEventListener('click', e => {
       const btn = e.target.closest('.avatar-btn');
       if (!btn) return;
-      setHero(btn.dataset.hero);
+      currentHero = btn.dataset.hero;
+      loadHero(currentHero);
       AudioSys.lane();
+      document.querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('active', b.dataset.hero === currentHero));
     });
 
-    setHero('bheem');
+    loadHero(currentHero);
 
     const shieldFX = new THREE.Mesh(new THREE.SphereGeometry(1.42, 18, 14), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28, wireframe: true }));
     shieldFX.position.y = 1.15; shieldFX.visible = false; player.add(shieldFX);
     const magnetFX = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xff2e97, transparent: true, opacity: 0.8 }));
     magnetFX.rotation.x = Math.PI / 2; magnetFX.position.y = 1.0; magnetFX.visible = false; player.add(magnetFX);
 
+    // ---------- Game State ----------
     let state = 'start';
     let currentLane = 1, targetX = LANES[1];
     let playerY = 0, velY = 0, isGrounded = true, jumpsLeft = 2;
-    let isSliding = false, slideTimer = 0, runCycle = 0;
+    let isSliding = false, slideTimer = 0;
     let speed = 28, maxSpeed = 62, distance = 0, score = 0, coins = 0;
     let bestScore = parseInt(localStorage.getItem('cyberRail3D_best') || '0', 10);
-
     const powerups = { magnet: 0, shield: 0, double: 0, slowmo: 0 };
     const PU_DURATION = 10;
     let obstacles = [], coinMeshes = [], puMeshes = [], particles = [];
@@ -469,7 +355,7 @@
       const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 0.65), mats.barrierLow); body.position.y = 0.58;
       const top = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.18, 0.7), mats.neonGold); top.position.y = 1.18;
       g.add(body, top); g.position.set(LANES[lane], 0, -145);
-      g.userData = { type: 'low', lane, w: 2.3, h: 1.25, d: 0.7 };
+      g.userData = { type: 'low', w: 2.3, h: 1.25, d: 0.7 };
       scene.add(g); return g;
     }
     function createHighBarrier(lane) {
@@ -479,7 +365,7 @@
       const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.7, 0.45), mats.pillar); rLeg.position.set(1.18, 1.35, 0);
       const glow = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 0.72), mats.neonCyan); glow.position.y = 1.38;
       g.add(beam, lLeg, rLeg, glow); g.position.set(LANES[lane], 0, -145);
-      g.userData = { type: 'high', lane, w: 2.4, h: 2.6, d: 0.7, clearanceY: 1.25 };
+      g.userData = { type: 'high', w: 2.4, h: 2.6, d: 0.7, clearanceY: 1.25 };
       scene.add(g); return g;
     }
     function createTrain(lane, oncoming = false) {
@@ -494,13 +380,13 @@
       const win = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 0.1), oncoming ? mats.neonMagenta : mats.neonCyan); win.position.set(0, 2.15, length / 2 + 0.03);
       g.add(body, stripeL, stripeR, roof, hl1, hl2, win);
       g.position.set(LANES[lane], 0, -155);
-      g.userData = { type: 'train', lane, w: 2.35, h: 3.05, d: length, oncoming, extraSpeed: oncoming ? 18 : 0 };
+      g.userData = { type: 'train', w: 2.35, h: 3.05, d: length, oncoming, extraSpeed: oncoming ? 18 : 0 };
       scene.add(g); return g;
     }
     function createCoin(lane, z, y = 1.1) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 14), mats.coin);
       mesh.rotation.x = Math.PI / 2; mesh.position.set(LANES[lane], y, z);
-      mesh.userData = { baseY: y }; scene.add(mesh); coinMeshes.push(mesh);
+      scene.add(mesh); coinMeshes.push(mesh);
     }
     function createPowerup(lane, z) {
       const types = ['magnet', 'shield', 'double', 'slowmo'];
@@ -529,22 +415,22 @@
       }
       const roll = Math.random();
       if (roll < 0.35) {
-        const obsType = Math.random(); const l = lanesIdx[0];
-        if (obsType < 0.4) obstacles.push(createLowBarrier(l));
-        else if (obsType < 0.72) obstacles.push(createHighBarrier(l));
+        const l = lanesIdx[0]; const t = Math.random();
+        if (t < 0.4) obstacles.push(createLowBarrier(l));
+        else if (t < 0.72) obstacles.push(createHighBarrier(l));
         else obstacles.push(createTrain(l, Math.random() > 0.55));
-        for (let k = 0; k < 5; k++) createCoin(lanesIdx[1], -140 - k * 3.2, 1.05);
+        for (let k = 0; k < 5; k++) createCoin(lanesIdx[1], -140 - k * 3.2);
       } else if (roll < 0.78) {
         for (let i = 0; i < 2; i++) {
-          const l = lanesIdx[i], t = Math.random();
+          const l = lanesIdx[i]; const t = Math.random();
           if (t < 0.38) obstacles.push(createLowBarrier(l));
           else if (t < 0.68) obstacles.push(createHighBarrier(l));
           else obstacles.push(createTrain(l, i === 0 && Math.random() > 0.6));
         }
-        for (let k = 0; k < 4; k++) createCoin(lanesIdx[2], -142 - k * 3.4, 1.05);
+        for (let k = 0; k < 4; k++) createCoin(lanesIdx[2], -142 - k * 3.4);
       } else {
-        const l = lanesIdx[0]; obstacles.push(createLowBarrier(l));
-        for (let k = -2; k <= 2; k++) createCoin(l, -145 + k * 2.6, 1.1 + (2 - Math.abs(k)) * 0.65);
+        obstacles.push(createLowBarrier(lanesIdx[0]));
+        for (let k = -2; k <= 2; k++) createCoin(lanesIdx[0], -145 + k * 2.6, 1.1 + (2 - Math.abs(k)) * 0.65);
       }
       if (Math.random() < 0.26) createPowerup(lanesIdx[2], -148);
     }
@@ -556,9 +442,7 @@
     }
     function jump() {
       if (state !== 'playing') return;
-      if (jumpsLeft > 0) {
-        velY = isGrounded ? 16.5 : 13.5; isGrounded = false; isSliding = false; jumpsLeft--; AudioSys.jump();
-      }
+      if (jumpsLeft > 0) { velY = isGrounded ? 16.5 : 13.5; isGrounded = false; isSliding = false; jumpsLeft--; AudioSys.jump(); }
     }
     function slide() {
       if (state !== 'playing') return;
@@ -608,7 +492,7 @@
       currentLane = 1; targetX = LANES[1];
       player.position.set(0, 0, 0);
       playerY = 0; velY = 0; isGrounded = true; jumpsLeft = 2; isSliding = false; slideTimer = 0;
-      avatarRoot.position.set(0, 0, 0); avatarRoot.rotation.set(0, 0, 0); avatarRoot.scale.set(1, 1, 1);
+      avatarRoot.position.set(0, 0, 0); avatarRoot.rotation.set(0, 0, 0);
       speed = 29; distance = 0; score = 0; coins = 0; spawnTimer = 0.4;
       powerups.magnet = 0; powerups.shield = 0; powerups.double = 0; powerups.slowmo = 0;
       shieldFX.visible = false; magnetFX.visible = false;
@@ -617,6 +501,7 @@
       document.getElementById('gameover-overlay').classList.add('hidden');
       updateHUD();
     }
+    window.__gameStart = startGame;
 
     function togglePause() {
       if (state === 'playing') { state = 'paused'; document.getElementById('pause-overlay').classList.remove('hidden'); }
@@ -665,9 +550,7 @@
         const mult = powerups.double > 0 ? 2 : 1;
         distance += speed * dt * 0.45 * slowFactor;
         score += speed * dt * 0.6 * mult * slowFactor;
-        for (const k of ['magnet', 'shield', 'double', 'slowmo']) {
-          if (powerups[k] > 0) powerups[k] = Math.max(0, powerups[k] - dt);
-        }
+        for (const k of ['magnet', 'shield', 'double', 'slowmo']) if (powerups[k] > 0) powerups[k] = Math.max(0, powerups[k] - dt);
         shieldFX.visible = powerups.shield > 0; shieldFX.rotation.y += dt * 2.5;
         magnetFX.visible = powerups.magnet > 0; magnetFX.rotation.z -= dt * 3.5;
         const speedNorm = (speed - 29) / (maxSpeed - 29);
@@ -686,27 +569,6 @@
         }
         player.position.y = playerY;
         if (isSliding) { slideTimer -= dt; if (slideTimer <= 0) isSliding = false; }
-        runCycle += dt * (speed * 0.52);
-
-        if (heroParts.root) {
-          if (isSliding) {
-            avatarRoot.position.y += (-0.52 - avatarRoot.position.y) * Math.min(1, dt * 18);
-            heroParts.root.rotation.x += (-0.75 - heroParts.root.rotation.x) * Math.min(1, dt * 18);
-            if (heroParts.legL) heroParts.legL.rotation.x = 1.15;
-            if (heroParts.legR) heroParts.legR.rotation.x = 0.25;
-          } else if (!isGrounded) {
-            avatarRoot.position.y += (0 - avatarRoot.position.y) * Math.min(1, dt * 16);
-            heroParts.root.rotation.x += (0.28 - heroParts.root.rotation.x) * Math.min(1, dt * 14);
-            if (heroParts.legL) heroParts.legL.rotation.x = 0.85;
-            if (heroParts.legR) heroParts.legR.rotation.x = -0.35;
-          } else {
-            avatarRoot.position.y = Math.abs(Math.sin(runCycle)) * 0.14;
-            heroParts.root.rotation.x += (0.2 - heroParts.root.rotation.x) * Math.min(1, dt * 14);
-            const lSwing = Math.sin(runCycle), rSwing = -lSwing;
-            if (heroParts.legL) heroParts.legL.rotation.x = lSwing * 0.92;
-            if (heroParts.legR) heroParts.legR.rotation.x = rSwing * 0.92;
-          }
-        }
 
         const worldDt = dt * slowFactor;
         sleepers.forEach(s => { s.position.z += speed * worldDt; if (s.position.z > 14) s.position.z -= 214; });
@@ -767,10 +629,10 @@
       } else if (state === 'start') {
         sleepers.forEach(s => { s.position.z += 12 * dt; if (s.position.z > 14) s.position.z -= 214; });
         arches.forEach(a => { a.position.z += 12 * dt; if (a.position.z > 14) a.position.z -= 200; });
-        if (heroParts.root) {
-          avatarRoot.position.y = Math.sin(now * 0.004) * 0.06;
-          heroParts.root.rotation.x = 0.08;
-        }
+        player.position.x = 0; player.position.y = 0; player.position.z = 2;
+        avatarRoot.rotation.y += dt * 1.2;
+        camera.position.set(0, 1.8, 6.5);
+        camera.lookAt(0, 1.1, 0);
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -781,14 +643,13 @@
         if (pt.userData.life <= 0) { scene.remove(pt); particles.splice(i, 1); }
       }
 
-      let sx = 0, sy = 0;
-      if (screenShake > 0) {
-        sx = (Math.random() - 0.5) * screenShake; sy = (Math.random() - 0.5) * screenShake;
-        screenShake = Math.max(0, screenShake - dt * 2.5);
+      if (state !== 'start') {
+        let sx = 0, sy = 0;
+        if (screenShake > 0) { sx = (Math.random() - 0.5) * screenShake; sy = (Math.random() - 0.5) * screenShake; screenShake = Math.max(0, screenShake - dt * 2.5); }
+        camera.position.x += ((player.position.x * 0.42) - camera.position.x) * 0.12 + sx;
+        camera.position.y += ((5.6 + playerY * 0.35) - camera.position.y) * 0.12 + sy;
+        camera.lookAt(player.position.x * 0.25, 1.5 + playerY * 0.2, -18);
       }
-      camera.position.x += ((player.position.x * 0.42) - camera.position.x) * 0.12 + sx;
-      camera.position.y += ((5.6 + playerY * 0.35) - camera.position.y) * 0.12 + sy;
-      camera.lookAt(player.position.x * 0.25, 1.5 + playerY * 0.2, -18);
       renderer.render(scene, camera);
     }
 
@@ -798,9 +659,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    window.__gameStart = startGame;
     requestAnimationFrame(animate);
-  })();
   </script>
   <script src="voice-bridge.js"></script>
   <script src="game-upgrade.js"></script>
