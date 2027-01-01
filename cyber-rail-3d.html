@@ -253,6 +253,9 @@
 
     let avatarModel = null;
     let mixer = null;
+    let currentAction = null;
+    let animActions = {};
+    let currentAnimName = 'idle';
     const clock = new THREE.Clock();
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
@@ -275,11 +278,25 @@
     let currentHero = 'military';
     const loadingMsg = document.getElementById('loading-msg');
 
+    // એનિમેશન બદલવાનું ફંક્શન
+    function setAnimation(name) {
+      if (currentAnimName === name) return;
+      const action = animActions[name] || animActions.idle || animActions.run;
+      if (!action || action === currentAction) return;
+      if (currentAction) currentAction.fadeOut(0.15);
+      action.reset().fadeIn(0.15).play();
+      currentAction = action;
+      currentAnimName = name;
+    }
+
     function loadHero(heroKey) {
       const hero = HEROES.find(h => h.key === heroKey);
       if (!hero) return;
       if (avatarModel) { avatarRoot.remove(avatarModel); avatarModel = null; }
       if (mixer) { mixer.stopAllAction(); mixer = null; }
+      currentAction = null;
+      animActions = {};
+      currentAnimName = 'idle';
 
       loadingMsg.style.display = 'block';
       loader.load(hero.file, (gltf) => {
@@ -290,7 +307,7 @@
         const scale = 1.9 / size.y;
         avatarModel.scale.setScalar(scale);
         avatarModel.position.y = -box.min.y * scale;
-        avatarModel.rotation.y = Math.PI; // પાછળ જુએ તે માટે
+        avatarModel.rotation.y = Math.PI;
         avatarModel.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         avatarRoot.add(avatarModel);
         const sub = document.querySelector('.subtitle');
@@ -303,9 +320,30 @@
 
         loader.load(animFile, (animGltf) => {
           if (animGltf.animations && animGltf.animations.length > 0) {
+            console.log('Available animations:', animGltf.animations.map(a => a.name));
             mixer = new THREE.AnimationMixer(avatarModel);
-            const idleClip = animGltf.animations.find(a => /idle/i.test(a.name)) || animGltf.animations[0];
-            mixer.clipAction(idleClip).play();
+
+            // ક્લિપ્સ નામ પ્રમાણે વર્ગીકરણ
+            animGltf.animations.forEach((clip, idx) => {
+              const n = clip.name.toLowerCase();
+              if (n.includes('idle')) animActions.idle = mixer.clipAction(clip);
+              else if (n.includes('walk')) animActions.walk = mixer.clipAction(clip);
+              else if (n.includes('run') || n.includes('jog')) animActions.run = mixer.clipAction(clip);
+              else if (n.includes('jump')) animActions.jump = mixer.clipAction(clip);
+              else if (n.includes('slide') || n.includes('crouch') || n.includes('duck')) animActions.slide = mixer.clipAction(clip);
+            });
+
+            // જો કોઈ ક્લિપ નામ પ્રમાણે ન મળી હોય તો ઇન્ડેક્સ પ્રમાણે ફોલબેક
+            if (!animActions.idle) animActions.idle = mixer.clipAction(animGltf.animations[0]);
+            if (!animActions.run) {
+              // બીજી ક્લિપ 'walk' કે 'run' તરીકે વાપરો
+              animActions.run = animActions.walk || mixer.clipAction(animGltf.animations[Math.min(1, animGltf.animations.length - 1)]);
+            }
+            if (!animActions.jump) animActions.jump = animActions.run;
+            if (!animActions.slide) animActions.slide = animActions.run;
+
+            currentAction = animActions.idle;
+            currentAction.play();
           }
         }, undefined, () => {
           console.warn('એનિમેશન ફાઇલ લોડ નથી થઈ: ' + animFile);
@@ -591,6 +629,11 @@
         player.position.y = playerY;
         if (isSliding) { slideTimer -= dt; if (slideTimer <= 0) isSliding = false; }
 
+        // એનિમેશન સ્થિતિ પ્રમાણે બદલો
+        if (isSliding) setAnimation('slide');
+        else if (!isGrounded) setAnimation('jump');
+        else setAnimation('run');
+
         const worldDt = dt * slowFactor;
         sleepers.forEach(s => { s.position.z += speed * worldDt; if (s.position.z > 14) s.position.z -= 214; });
         arches.forEach(a => { a.position.z += speed * worldDt; if (a.position.z > 14) a.position.z -= 200; });
@@ -654,6 +697,7 @@
         avatarRoot.rotation.y += dt * 1.2;
         camera.position.set(0, 1.8, 6.5);
         camera.lookAt(0, 1.1, 0);
+        setAnimation('idle');
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
