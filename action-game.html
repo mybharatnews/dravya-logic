@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Cyber Rail 3D — Real 3D Avatar Preview</title>
+<title>Cyber Rail 3D — Realistic Hero Edition</title>
 <script type="importmap">
 {
   "imports": {
@@ -19,15 +19,14 @@
 
   #hud { position: fixed; top: 0; left: 0; width: 100%; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
   .hud-group { display: flex; flex-direction: column; gap: 6px; }
-  .hud-card { background: rgba(10, 6, 26, 0.78); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 10px; padding: 7px 14px; backdrop-filter: blur(6px); box-shadow: 0 0 15px rgba(0, 240, 255, 0.2); }
-  .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; opacity: 0.9; }
-  .hud-value { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.8); }
+  .hud-card { background: rgba(10, 6, 26, 0.78); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 10px; padding: 7px 14px; backdrop-filter: blur(6px); }
+  .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #7ceeff; }
+  .hud-value { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.8); }
   .hud-value.gold { color: #ffd700; }
   .hud-value.pink { color: #ff2e97; }
   .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
   .hud-controls { display: flex; gap: 8px; pointer-events: auto; }
   .icon-btn { background: rgba(10, 6, 26, 0.85); border: 1px solid rgba(0, 240, 255, 0.55); color: #00f0ff; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
-  .icon-btn:hover { background: rgba(0, 240, 255, 0.25); }
 
   #powerups-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 10; pointer-events: none; }
   .pu-pill { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(10, 6, 26, 0.9); border: 1.5px solid #fff; font-size: 11px; font-weight: 700; }
@@ -42,35 +41,31 @@
   .pu-pill.double .pu-fill { background: #ffd700; }
   .pu-pill.slowmo .pu-fill { background: #a78bfa; }
 
-  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(16, 6, 40, 0.55), rgba(4, 2, 12, 0.85)); backdrop-filter: blur(3px); z-index: 20; transition: opacity 0.25s; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(16, 6, 40, 0.5), rgba(4, 2, 12, 0.85)); backdrop-filter: blur(2px); z-index: 20; transition: opacity 0.25s; }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .title { font-size: clamp(28px, 5.5vw, 52px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; background: linear-gradient(90deg, #00f0ff, #ff2e97, #ffd700); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 6px; text-align: center; }
   .subtitle { font-size: 12px; color: #b8d8ff; letter-spacing: 1.6px; margin-bottom: 16px; text-transform: uppercase; text-align: center; }
-  .panel { background: rgba(12, 8, 32, 0.85); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 16px; padding: 16px 22px; margin-bottom: 14px; min-width: 260px; max-width: 94vw; box-shadow: 0 0 30px rgba(0, 240, 255, 0.2); text-align: center; }
+  .panel { background: rgba(12, 8, 32, 0.85); border: 1px solid rgba(0, 240, 255, 0.5); border-radius: 16px; padding: 16px 22px; margin-bottom: 14px; min-width: 260px; max-width: 94vw; text-align: center; }
   .controls-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 14px; font-size: 11px; color: #b8d8ff; text-align: left; }
   .key { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgba(0, 240, 255, 0.2); border: 1px solid rgba(0, 240, 255, 0.6); color: #fff; font-weight: 700; font-size: 10px; }
-  .btn-primary { background: linear-gradient(135deg, #00f0ff, #ff2e97); color: #060212; border: none; border-radius: 999px; padding: 12px 36px; font-size: 15px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 24px rgba(0, 240, 255, 0.55); }
-  .btn-primary:active { transform: scale(0.97); }
-
-  .avatar-picker { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
-  .avatar-btn { background: rgba(10, 6, 26, 0.9); border: 2px solid rgba(0, 240, 255, 0.4); border-radius: 12px; padding: 8px 14px; cursor: pointer; color: #fff; font-weight: 700; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: 0.15s; }
+  .btn-primary { background: linear-gradient(135deg, #00f0ff, #ff2e97); color: #060212; border: none; border-radius: 999px; padding: 12px 36px; font-size: 15px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+  .avatar-picker { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; max-height: 40vh; overflow-y: auto; padding: 4px; }
+  .avatar-btn { background: rgba(10, 6, 26, 0.9); border: 2px solid rgba(0, 240, 255, 0.4); border-radius: 12px; padding: 8px 12px; cursor: pointer; color: #fff; font-weight: 700; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: 0.15s; min-width: 70px; }
   .avatar-btn:hover { border-color: #ffd700; transform: translateY(-2px); }
   .avatar-btn.active { border-color: #ffd700; box-shadow: 0 0 18px rgba(255, 215, 0, 0.6); }
-  .avatar-btn .emoji { font-size: 26px; }
-  .avatar-btn .nm { font-size: 10px; letter-spacing: 0.5px; color: #b8d8ff; }
+  .avatar-btn .emoji { font-size: 24px; }
+  .avatar-btn .nm { font-size: 9px; letter-spacing: 0.5px; color: #b8d8ff; text-align: center; line-height: 1.1; }
   .stats-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .stat-card { background: rgba(16, 35, 56, 0.85); border: 1px solid rgba(120, 200, 255, 0.22); border-radius: 12px; padding: 8px 16px; min-width: 86px; }
-  .stat-card .k { font-size: 9px; color: #91aabd; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-card .k { font-size: 9px; color: #91aabd; text-transform: uppercase; }
   .stat-card .v { font-size: 19px; font-weight: 900; color: #ffd166; }
   #new-best-badge { display: none; background: #ffd700; color: #120800; font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: 11px; margin-bottom: 8px; }
   #speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 55%, rgba(0, 240, 255, 0.22) 100%); opacity: 0; transition: opacity 0.2s; }
-  #loading-msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 30; font-size: 13px; color: #7ceeff; background: rgba(10, 6, 26, 0.9); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(0,240,255,0.5); display: none; }
 </style>
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
   <div id="speed-lines"></div>
-  <div id="loading-msg">Loading 3D Avatar...</div>
 
   <div id="hud">
     <div class="hud-group">
@@ -93,23 +88,18 @@
 
   <div class="overlay" id="start-overlay">
     <div class="title">Cyber Rail 3D</div>
-    <div class="subtitle">3D Avatar Preview • Neon Runner</div>
+    <div class="subtitle">Realistic Hero Edition • Neon Runner</div>
     <div class="panel">
       <div class="controls-grid">
         <div><span class="key">A</span>/<span class="key">D</span> or <span class="key">←</span><span class="key">→</span></div><div>Switch Lanes</div>
-        <div><span class="key">W</span>/<span class="key">↑</span>/<span class="key">Space</span></div><div>Jump (Double Jump!)</div>
-        <div><span class="key">S</span>/<span class="key">↓</span></div><div>Slide / Fast Drop</div>
-        <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause Game</div>
-        <div>Swipe</div><div>Mobile Touch Controls</div>
-        <div>🎮</div><div>Gamepad Supported</div>
+        <div><span class="key">W</span>/<span class="key">↑</span>/<span class="key">Space</span></div><div>Jump (Double!)</div>
+        <div><span class="key">S</span>/<span class="key">↓</span></div><div>Slide / Drop</div>
+        <div><span class="key">P</span>/<span class="key">Esc</span></div><div>Pause</div>
+        <div>Swipe</div><div>Mobile Touch</div>
+        <div>🎮</div><div>Gamepad</div>
       </div>
       <div style="margin-top:14px; font-size:10px; color:#7ceeff; letter-spacing:1.5px; text-transform:uppercase;">Choose Your Hero</div>
-      <div class="avatar-picker" id="avatarPicker">
-        <button class="avatar-btn active" data-hero="bheem"><span class="emoji">🟡</span><span class="nm">Chhota Bheem</span></button>
-        <button class="avatar-btn" data-hero="chutki"><span class="emoji">🌸</span><span class="nm">Chutki</span></button>
-        <button class="avatar-btn" data-hero="krishna"><span class="emoji">🪈</span><span class="nm">Krishna</span></button>
-        <button class="avatar-btn" data-hero="superman"><span class="emoji">🦸</span><span class="nm">Superman</span></button>
-      </div>
+      <div class="avatar-picker" id="avatarPicker"></div>
     </div>
     <button class="btn-primary" id="btn-start" onclick="window.__gameStart && window.__gameStart()">Start Run</button>
   </div>
@@ -259,58 +249,62 @@
     player.add(avatarRoot);
     scene.add(player);
 
-    let currentAvatarModel = null;
-    let currentHero = 'bheem';
+    let avatarModel = null;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
 
-    function loadAvatar(heroName) {
-      if (currentAvatarModel) { avatarRoot.remove(currentAvatarModel); currentAvatarModel = null; }
-      const path = `avatar-${heroName}.glb`;
-      const fallbackPath = 'avatar-hero.glb';
-      const loadingMsg = document.getElementById('loading-msg');
-      loadingMsg.style.display = 'block';
+    // તમારા રિપોમાંની ફાઇલોના બરાબર નામ
+    const HEROES = [
+      { key: 'military',  file: 'Military_Male_02.mid.glb',  name: 'Military',  emoji: '🪖' },
+      { key: 'police',    file: 'Police_Male_01.mid.glb',    name: 'Police',    emoji: '👮' },
+      { key: 'medical',   file: 'Medical_Male_01.mid.glb',   name: 'Doctor',    emoji: '👨‍⚕️' },
+      { key: 'pilot',     file: 'Pilot_Male_01.mid.glb',     name: 'Pilot',     emoji: '👨‍✈️' },
+      { key: 'security',  file: 'Security_Male_01.mid.glb',  name: 'Security',  emoji: '💼' },
+      { key: 'business',  file: 'Business_Male_01.mid.glb',  name: 'Business',  emoji: '🤵' },
+      { key: 'fire',      file: 'Fire_Male_02.mid.glb',      name: 'Fireman',   emoji: '🧑‍🚒' },
+      { key: 'gardener',  file: 'Gardener_Male_01.mid.glb',  name: 'Gardener',  emoji: '🌿' }
+    ];
 
-      function onLoaded(gltf) {
-        loadingMsg.style.display = 'none';
-        const model = gltf.scene;
-        const box = new THREE.Box3().setFromObject(model);
+    let currentHero = 'military';
+
+    function loadHero(heroKey) {
+      const hero = HEROES.find(h => h.key === heroKey);
+      if (!hero) return;
+      if (avatarModel) { avatarRoot.remove(avatarModel); avatarModel = null; }
+
+      loader.load(hero.file, (gltf) => {
+        avatarModel = gltf.scene;
+        const box = new THREE.Box3().setFromObject(avatarModel);
         const size = box.getSize(new THREE.Vector3());
         const scale = 1.9 / size.y;
-        model.scale.setScalar(scale);
-        model.position.y = -box.min.y * scale;
-        model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-        avatarRoot.add(model);
-        currentAvatarModel = model;
-      }
-
-      loader.load(path, onLoaded, undefined, () => {
-        console.warn(`avatar-${heroName}.glb નથી મળ્યું, fallback avatar-hero.glb વાપરી રહ્યા છીએ`);
-        loader.load(fallbackPath, onLoaded, undefined, () => {
-          loadingMsg.style.display = 'none';
-          // fallback કાર્ટૂન અવતાર
-          const fallback = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffd700 }));
-          body.position.y = 1.0;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), new THREE.MeshStandardMaterial({ color: 0xd9a066 }));
-          head.position.y = 1.85;
-          fallback.add(body, head);
-          avatarRoot.add(fallback);
-          currentAvatarModel = fallback;
-        });
+        avatarModel.scale.setScalar(scale);
+        avatarModel.position.y = -box.min.y * scale;
+        avatarModel.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        avatarRoot.add(avatarModel);
+        const sub = document.querySelector('.subtitle');
+        if (sub) sub.textContent = hero.name + ' • Neon Runner';
+      }, undefined, () => {
+        console.warn(hero.file + ' લોડ નથી થયું');
       });
     }
 
-    document.getElementById('avatarPicker').addEventListener('click', e => {
+    const picker = document.getElementById('avatarPicker');
+    picker.innerHTML = HEROES.map(h => 
+      `<button class="avatar-btn${h.key === currentHero ? ' active' : ''}" data-hero="${h.key}">
+        <span class="emoji">${h.emoji}</span><span class="nm">${h.name}</span>
+      </button>`
+    ).join('');
+
+    picker.addEventListener('click', e => {
       const btn = e.target.closest('.avatar-btn');
       if (!btn) return;
       currentHero = btn.dataset.hero;
-      loadAvatar(currentHero);
+      loadHero(currentHero);
       AudioSys.lane();
       document.querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('active', b.dataset.hero === currentHero));
     });
 
-    loadAvatar('bheem');
+    loadHero(currentHero);
 
     const shieldFX = new THREE.Mesh(new THREE.SphereGeometry(1.42, 18, 14), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28, wireframe: true }));
     shieldFX.position.y = 1.15; shieldFX.visible = false; player.add(shieldFX);
@@ -525,7 +519,6 @@
       puBar.innerHTML = html;
     }
 
-    // ---------- Loop ----------
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
@@ -615,13 +608,10 @@
         }
         updateHUD();
       } else if (state === 'start') {
-        // મેનુ સ્ક્રીનમાં 3D અવતાર રોટેટ થાય અને દેખાય
         sleepers.forEach(s => { s.position.z += 12 * dt; if (s.position.z > 14) s.position.z -= 214; });
         arches.forEach(a => { a.position.z += 12 * dt; if (a.position.z > 14) a.position.z -= 200; });
         player.position.x = 0; player.position.y = 0; player.position.z = 2;
         avatarRoot.rotation.y += dt * 1.2;
-        avatarRoot.rotation.x = 0;
-        // કૅમેરા અવતાર પર કેન્દ્રિત
         camera.position.set(0, 1.8, 6.5);
         camera.lookAt(0, 1.1, 0);
       }
