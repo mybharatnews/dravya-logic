@@ -284,9 +284,15 @@
       const action = animActions[name] || animActions.idle || animActions.run;
       if (!action || action === currentAction) return;
       if (currentAction) currentAction.fadeOut(0.15);
-      action.reset().fadeIn(0.15).play();
+      action.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.15).play();
       currentAction = action;
       currentAnimName = name;
+  
+      if (name === 'run') {
+        action.timeScale = Math.max(0.8, Math.min(2.0, speed / 30));
+      } else {
+        action.timeScale = 1;
+      }
     }
 
     function loadHero(heroKey) {
