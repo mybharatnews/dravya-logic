@@ -282,7 +282,7 @@
     // એડવાન્સ એનિમેશન ફંક્શન
     function setAnimation(name) {
       if (currentAnimName === name) return;
-      const action = animActions[name] || animActions.idle || animActions.run || animActions.walk;
+      const action = animActions[name] || animActions.walk || animActions.idle;
       if (!action || action === currentAction) return;
       if (currentAction) currentAction.fadeOut(0.15);
       action.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.15).play();
@@ -290,9 +290,9 @@
       currentAnimName = name;
 
       if (name === 'run') {
-        action.timeScale = Math.max(0.9, Math.min(1.8, speed / 32));
+        action.timeScale = Math.max(1.0, Math.min(2.5, speed / 25));
       } else if (name === 'walk') {
-        action.timeScale = Math.max(0.9, Math.min(1.4, speed / 36));
+        action.timeScale = Math.max(0.9, Math.min(1.6, speed / 30));
       } else {
         action.timeScale = 1;
       }
@@ -334,30 +334,28 @@
             console.log('Available animations:', animGltf.animations.map(a => a.name));
             mixer = new THREE.AnimationMixer(avatarModel);
 
-            // ક્લિપ્સ નામ પ્રમાણે વર્ગીકરણ (વધુ સ્માર્ટ)
-            animGltf.animations.forEach((clip, idx) => {
+            // 25 ક્લિપ્સમાંથી ઉપયોગી ક્લિપ્સ પસંદ કરો
+            animGltf.animations.forEach((clip) => {
               const n = clip.name.toLowerCase();
-              if (n.includes('idle')) animActions.idle = mixer.clipAction(clip);
-              else if (n.includes('walk')) animActions.walk = mixer.clipAction(clip);
-              else if (n.includes('run') || n.includes('jog') || n.includes('sprint')) animActions.run = mixer.clipAction(clip);
-              else if (n.includes('jump')) animActions.jump = mixer.clipAction(clip);
-              else if (n.includes('slide') || n.includes('crouch') || n.includes('duck')) animActions.slide = mixer.clipAction(clip);
-              else if (n.includes('turn') || n.includes('strafe')) animActions.turn = mixer.clipAction(clip);
+              if (n === 'idle') animActions.idle = mixer.clipAction(clip);
+              else if (n === 'walk') animActions.run = mixer.clipAction(clip);       // walk ને run તરીકે
+              else if (n === 'stroll') animActions.walk = mixer.clipAction(clip);    // stroll ને walk તરીકે
+              else if (n === 'turn_left_90') animActions.turnLeft = mixer.clipAction(clip);
+              else if (n === 'turn_right_90') animActions.turnRight = mixer.clipAction(clip);
+              else if (n === 'wave') animActions.wave = mixer.clipAction(clip);
             });
 
             // Fallbacks
             if (!animActions.idle) animActions.idle = mixer.clipAction(animGltf.animations[0]);
-            if (!animActions.run) {
-              animActions.run = animActions.walk || mixer.clipAction(animGltf.animations[Math.min(1, animGltf.animations.length - 1)]);
-            }
+            if (!animActions.run) animActions.run = animActions.walk || mixer.clipAction(animGltf.animations[Math.min(4, animGltf.animations.length - 1)]);
             if (!animActions.walk) animActions.walk = animActions.run;
-            if (!animActions.jump) animActions.jump = animActions.run;
-            if (!animActions.slide) animActions.slide = animActions.run;
+            // jump/slide માટે ક્લિપ નથી — walk વાપરો, પ્રોસીડ્યુરલ હલચલ ઉમેરીશું
+            animActions.jump = animActions.run;
+            animActions.slide = animActions.run;
 
             currentAction = animActions.idle;
             currentAction.setLoop(THREE.LoopRepeat, Infinity).play();
 
-            // જો રમત પહેલેથી ચાલુ હોય તો સાચું એનિમેશન સેટ કરો
             if (state === 'playing') {
               if (isSliding) setAnimation('slide');
               else if (!isGrounded) setAnimation('jump');
@@ -575,7 +573,6 @@
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('pause-overlay').classList.add('hidden');
       document.getElementById('gameover-overlay').classList.add('hidden');
-      // શરૂઆતમાં દોડવાનું એનિમેશન સેટ કરો
       setAnimation('run');
       updateHUD();
     }
@@ -650,7 +647,19 @@
         player.position.y = playerY;
         if (isSliding) { slideTimer -= dt; if (slideTimer <= 0) isSliding = false; }
 
-        // એડવાન્સ એનિમેશન સ્વિચિંગ
+        // પ્રોસીડ્યુરલ જમ્પ/સ્લાઇડ હલચલ
+        if (isSliding) {
+          avatarRoot.position.y = -0.35;
+          avatarRoot.rotation.x = 0.35;
+        } else if (!isGrounded) {
+          avatarRoot.position.y = 0.2;
+          avatarRoot.rotation.x = -0.15;
+        } else {
+          avatarRoot.position.y = 0;
+          avatarRoot.rotation.x = 0;
+        }
+
+        // એનિમેશન સ્થિતિ
         if (isSliding) setAnimation('slide');
         else if (!isGrounded) setAnimation('jump');
         else setAnimation('run');
@@ -719,8 +728,6 @@
         camera.position.set(0, 1.8, 6.5);
         camera.lookAt(0, 1.1, 0);
         setAnimation('idle');
-      } else if (state === 'gameover' || state === 'paused') {
-        // થોભાવો — એનિમેશન ચાલુ રાખો
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
