@@ -281,18 +281,29 @@
 
     // એડવાન્સ એનિમેશન ફંક્શન
     function setAnimation(name) {
-      if (currentAnimName === name) return;
       const action = animActions[name] || animActions.walk || animActions.idle;
-      if (!action || action === currentAction) return;
+      if (!action) return;
+
+      if (action === currentAction) {
+        action.enabled = true;
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.play();
+        return;
+      }
+
       if (currentAction) currentAction.fadeOut(0.15);
-      action.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.15).play();
+      action.reset();
+      action.enabled = true;
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+      action.fadeIn(0.15).play();
       currentAction = action;
       currentAnimName = name;
 
       if (name === 'run') {
-        action.timeScale = Math.max(1.0, Math.min(2.5, speed / 25));
+        action.timeScale = Math.max(1.5, Math.min(3.5, speed / 18));
       } else if (name === 'walk') {
-        action.timeScale = Math.max(0.9, Math.min(1.6, speed / 30));
+        action.timeScale = Math.max(1.0, Math.min(2.0, speed / 25));
       } else {
         action.timeScale = 1;
       }
@@ -324,7 +335,6 @@
         const sub = document.querySelector('.subtitle');
         if (sub) sub.textContent = hero.name + ' • Advanced Runner';
 
-        // એનિમેશન ફાઇલ લોડ કરો
         const animFile = hero.file.includes('Female')
           ? 'animations/rocketbox-anims-female.glb'
           : 'animations/rocketbox-anims-male.glb';
@@ -334,22 +344,19 @@
             console.log('Available animations:', animGltf.animations.map(a => a.name));
             mixer = new THREE.AnimationMixer(avatarModel);
 
-            // 25 ક્લિપ્સમાંથી ઉપયોગી ક્લિપ્સ પસંદ કરો
             animGltf.animations.forEach((clip) => {
               const n = clip.name.toLowerCase();
               if (n === 'idle') animActions.idle = mixer.clipAction(clip);
-              else if (n === 'walk') animActions.run = mixer.clipAction(clip);       // walk ને run તરીકે
-              else if (n === 'stroll') animActions.walk = mixer.clipAction(clip);    // stroll ને walk તરીકે
+              else if (n === 'walk') animActions.run = mixer.clipAction(clip);
+              else if (n === 'stroll') animActions.walk = mixer.clipAction(clip);
               else if (n === 'turn_left_90') animActions.turnLeft = mixer.clipAction(clip);
               else if (n === 'turn_right_90') animActions.turnRight = mixer.clipAction(clip);
               else if (n === 'wave') animActions.wave = mixer.clipAction(clip);
             });
 
-            // Fallbacks
             if (!animActions.idle) animActions.idle = mixer.clipAction(animGltf.animations[0]);
             if (!animActions.run) animActions.run = animActions.walk || mixer.clipAction(animGltf.animations[Math.min(4, animGltf.animations.length - 1)]);
             if (!animActions.walk) animActions.walk = animActions.run;
-            // jump/slide માટે ક્લિપ નથી — walk વાપરો, પ્રોસીડ્યુરલ હલચલ ઉમેરીશું
             animActions.jump = animActions.run;
             animActions.slide = animActions.run;
 
@@ -619,7 +626,10 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (mixer) mixer.update(dt);
+      if (mixer) {
+        mixer.timeScale = Math.max(1.2, Math.min(2.5, speed / 25));
+        mixer.update(dt);
+      }
 
       if (state === 'playing') {
         const slowFactor = powerups.slowmo > 0 ? 0.6 : 1;
@@ -647,7 +657,6 @@
         player.position.y = playerY;
         if (isSliding) { slideTimer -= dt; if (slideTimer <= 0) isSliding = false; }
 
-        // પ્રોસીડ્યુરલ જમ્પ/સ્લાઇડ હલચલ
         if (isSliding) {
           avatarRoot.position.y = -0.35;
           avatarRoot.rotation.x = 0.35;
@@ -659,7 +668,6 @@
           avatarRoot.rotation.x = 0;
         }
 
-        // એનિમેશન સ્થિતિ
         if (isSliding) setAnimation('slide');
         else if (!isGrounded) setAnimation('jump');
         else setAnimation('run');
